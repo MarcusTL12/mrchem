@@ -48,7 +48,7 @@ int default_block_size(int L, int W) {
     return std::min(L, std::min(16, std::max(2, B)));
 }
 
-/** @brief Contribution of one pair potential g = g_jl to the targets m0 <= m < m1 (loop order alpha, casscf_mpi_plan.md 2.1)
+/** @brief Contribution of one pair potential g = g_jl to the targets m0 <= m < m1 (loop order alpha: orbitals combined first)
  *
  * target[m] += g * (sum_k c1(m,k) phi_k)               (j == l, or real orbitals with the (l,j) term folded into c1)
  * target[m] += conj(g) * (sum_k c2(m,k) phi_k)         (complex orbitals, l != j: the (l,j) term, g_lj = conj(g_jl))
@@ -155,7 +155,7 @@ void update_two_body_serial(double prec,
     MSG_INFO("Skipped " << num_skipped << " orbital pairs");
 }
 
-/** @brief Distributed path (several workers + bank): pair-distributed update, see casscf_mpi_plan.md section 2.3
+/** @brief Distributed path (several workers + bank): pair-distributed update
  *
  * MPI: collective over the worker communicator. The orbitals are distributed (orbital i lives on rank i % wrk_size);
  * the pairs (j<=l) are distributed round-robin and their potentials are kept; the targets m are handled in blocks of B:

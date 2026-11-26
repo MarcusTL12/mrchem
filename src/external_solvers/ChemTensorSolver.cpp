@@ -81,14 +81,6 @@ ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &n
     this->mps_seed = seed;
 }
 
-void ChemTensorSolver::broadcast_results() {
-    mpi_utils::bcast(this->energy);
-    mpi_utils::bcast(this->perm_changed);
-    mpi_utils::bcast(this->perm);
-    mpi_utils::bcast(this->perm_cost);
-    mpi_utils::bcast(this->real);
-}
-
 ChemTensorSolver::~ChemTensorSolver() {
     if (this->tkin_tensor) {
         delete[] this->tkin_tensor->dim;
@@ -171,14 +163,9 @@ void ChemTensorSolver::set_integrals(OrbitalVector &Phi) {
     }
 }
 
-/**
- * @brief DMRG on the master, then the results to all workers
- *
- * MPI: collective over the workers. Only the master runs optimize(); meanwhile the other workers wait in
- * sleepy_barrier() (low CPU use), and the master borrows the threads of the workers on its node (thread boost,
- * casscf_mpi_plan.md 1.4); env MRCHEM_DMRG_THREADS > 0 sets the count directly. The thread count is restored
- * before any collective.
- */
+// Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use), and the master borrows
+// the threads of the workers on its node (env MRCHEM_DMRG_THREADS > 0 sets the count directly). The thread count is
+// restored before any collective.
 void ChemTensorSolver::solve() {
     if (mrcpp::mpi::wrk_rank == 0) {
         const int nt = mrcpp_get_num_threads();
@@ -193,7 +180,10 @@ void ChemTensorSolver::solve() {
         if (nt_dmrg != nt) mrcpp::set_max_threads(nt);
     }
     mpi_utils::sleepy_barrier();
-    broadcast_results();
+    mpi_utils::bcast(this->energy);
+    mpi_utils::bcast(this->perm_changed);
+    mpi_utils::bcast(this->perm);
+    mpi_utils::bcast(this->perm_cost);
 }
 
 /**

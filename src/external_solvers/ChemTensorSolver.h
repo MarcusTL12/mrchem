@@ -52,16 +52,12 @@ public:
 
     /** @brief Integrals (collective); site order and dense tensors on the master only */
     void set_integrals(OrbitalVector &Phi);
-    /** @brief DMRG and RDMs on the master, then broadcast_results(). MPI: collective over the workers. */
+    /** @brief DMRG and RDMs on the master; energy and site order then on all workers. MPI: collective over the workers. */
     void solve();
 
     const IntVector &get_site_order() const { return this->perm; }
     double get_site_order_cost() const { return this->perm_cost; }
     bool site_order_changed() const { return this->perm_changed; }
-    /** @brief Make the results of optimize() identical on all workers (values of the master).
-     *
-     * MPI: collective over the worker communicator; broadcasts energy, site order (and its cost) and the real flag. */
-    void broadcast_results();
 
     const int* get_bond_dimensions() const { return this->bond_dimensions.data(); }
     // const double* get_en_sweeps() const { return this->en_sweeps.data(); }

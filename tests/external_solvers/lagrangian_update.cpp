@@ -41,7 +41,7 @@ using namespace mrchem;
 namespace lagrangian_update_tests {
 
 namespace {
-/** Serial oracle: today's (v0) two-body update loop, kept here verbatim as a reference for the distributed versions. */
+/** Serial oracle: the pre-MPI two-body update loop (products first), kept here verbatim as a reference for the distributed versions. */
 void oracle_two_body(double prec,
                      double threshold,
                      bool real_orbitals,
@@ -141,7 +141,7 @@ TEST_CASE("Lagrangian two-body update vs serial oracle", "[lagrangian_update]") 
         Orbital diff;
         mrcpp::add(diff, 1.0, ref[m], -1.0, test[m], -1.0);
         INFO("orbital " << m);
-        // the oracle keeps today's loop order (products first); the update combines the orbitals first: precision-level difference
+        // the oracle multiplies first (pre-MPI loop order); the update combines the orbitals first: precision-level difference
         CHECK(diff.norm() < 2.0 * prec);
         CHECK(ref[m].norm() > 1.0e-3);
         Orbital d1, dL;

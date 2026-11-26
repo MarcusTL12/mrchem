@@ -49,7 +49,7 @@ Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVec
  *  \param[in] phi_j orbital to be multiplied by phi_i^dag
  *  \param[in] rho is normally the density. It is used to screen the final output
  *  \param[out] V_ij is the resulting potential function
- *
+  *
  * Computes the product of complex conjugate of phi_i and phi_j,
  * then applies the Poisson operator. The result is given in V_ij.
  */
@@ -61,4 +61,4 @@ bool ij_r12(double prec, Orbital rho, Orbital phi_i, Orbital phi_j, Orbital &V_i
  * identical to the version that builds its own operator.
  */
 bool ij_r12(double prec, Orbital rho, Orbital phi_i, Orbital phi_j, Orbital &V_ij, mrcpp::PoissonOperator &P);
-} // namespace mrchem
+}

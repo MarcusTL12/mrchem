@@ -149,11 +149,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         // set integrals, run DMRG and calculate RDMS
         S.set_integrals(*this->orbitals);
         // the external solver switches to the complex mode if the integrals are complex
-        // all workers must agree (the check uses rank-local integrals, and the switch below is collective)
-        S.set_real(not mpi_utils::allreduce_or(not S.is_real()));
         if (this->real_orbitals and not S.is_real()) set_complex_orbitals(S);
-        S.solve(); // DMRG on the master; all workers continue with the master's energy, site order and type
-        if (this->real_orbitals and not S.is_real()) set_complex_orbitals(S);
+        S.solve(); // DMRG on the master; all workers continue with the master's energy and site order
 
         // check if converged (before the update, so that orbitals and last energy match)
         // NOTE: no orbital threshold, convergence only on the energy
@@ -185,12 +182,9 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
             if (this->real_orbitals) S_m12 = S_m12.real().cast<ComplexDouble>();
             mrcpp::rotate(*this->orbitals, S_m12, this->prec);
 
-            if (this->real_orbitals) {
-                bool bad = false;
+            if (this->real_orbitals)
                 for (auto &phi : *this->orbitals)
-                    if (phi.iscomplex()) bad = true;
-                if (mpi_utils::allreduce_or(bad)) MSG_ABORT("Complex orbital in the real mode");
-            }
+                    if (phi.iscomplex()) MSG_ABORT("Complex orbital in the real mode");
         }
 
         // the multipliers and the 1-RDM are null if no DMRG result is available (e.g. max_iter == 1)

@@ -24,12 +24,12 @@
  */
 
 #include "two_electron_utils.h"
+#include "qmfunctions/density_utils.h"
+#include <MRCPP/Parallel>
 #include "MRCPP/MWOperators"
 #include "MRCPP/Printer"
 #include "MRCPP/Timer"
-#include "qmfunctions/density_utils.h"
 #include "utils/mpi_bcast.h"
-#include <MRCPP/Parallel>
 
 using mrcpp::Printer;
 using mrcpp::Timer;
@@ -39,13 +39,13 @@ namespace mrchem {
 
 Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVector &Phi) {
     mrcpp::print::header(3, "Computing two electron integrals");
-    Timer t_tot, t_snd(false), t_rho(false), t_ovr(false), t_calc(false), t_add(false), t_get(false);
+    Timer t_tot, t_rho(false), t_ovr(false), t_calc(false), t_add(false), t_get(false);
 
     mrcpp::BankAccount PhiBank; // to put the orbitals
 
     int N = Phi.size();
-    double precf = prec / (10 * std::sqrt(1 * Phi.size()));
-    double prec_m2 = precf / 100;          // second multiplication
+    double precf = prec / (10*std::sqrt(1 * Phi.size()));
+    double prec_m2 = precf / 100; // second multiplication
     mrcpp::PoissonOperator P(*MRA, precf); // one operator for all pairs (same precision)
 
     // all orbitals on every worker (own ones are local, the others come from the bank); no bank: Phi itself
@@ -232,7 +232,6 @@ Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVec
 
     mrcpp::print::time(3, "Time making density", t_rho);
     mrcpp::print::time(3, "Time receiving orbitals / gathering", t_get);
-    mrcpp::print::time(3, "Time sending potentials", t_snd);
     mrcpp::print::time(3, "Time computing integrals", t_calc);
     mrcpp::print::separator(3, '-');
     mrcpp::print::time(3, "Time diagonal terms", t_diag);
@@ -253,8 +252,8 @@ bool ij_r12(double prec, Orbital rho, Orbital phi_i, Orbital phi_j, Orbital &V_i
     Timer timer_tot;
 
     // set precisions
-    double prec_m1 = prec / 10; // first multiplication
-    double prec_p = prec * 10;  // Poisson application
+    double prec_m1 = prec / 10;  // first multiplication
+    double prec_p = prec * 10;   // Poisson application
 
     // compute rho_ij = phi_i^dagger * phi_j
     // if the product is smaller than the target precision,
@@ -273,8 +272,8 @@ bool ij_r12(double prec, Orbital rho, Orbital phi_i, Orbital phi_j, Orbital &V_i
     mrcpp::FunctionTreeVector<3, ComplexDouble> phi_opt_vec_cplx;
     if (RealOrbitals) {
         if (rho.isreal() and rho.getNNodes() > 0) phi_opt_vec_real.emplace_back(1.0, rho.CompD[0]);
-        if (phi_j.isreal() and phi_j.getNNodes() > 0) phi_opt_vec_real.emplace_back(1.0, phi_j.CompD[0]);
-        if (phi_i.isreal() and &phi_i != &phi_j and phi_i.getNNodes() > 0) phi_opt_vec_real.emplace_back(1.0, phi_i.CompD[0]);
+        if (phi_j.isreal() and  phi_j.getNNodes() > 0) phi_opt_vec_real.emplace_back(1.0, phi_j.CompD[0]);
+        if (phi_i.isreal() and  &phi_i != &phi_j and phi_i.getNNodes() > 0) phi_opt_vec_real.emplace_back(1.0, phi_i.CompD[0]);
     } else {
         if (rho.iscomplex()) phi_opt_vec_cplx.emplace_back(1.0, rho.CompC[0]);
         if (phi_j.iscomplex()) phi_opt_vec_cplx.emplace_back(1.0, phi_j.CompC[0]);
@@ -292,4 +291,4 @@ bool ij_r12(double prec, Orbital rho, Orbital phi_i, Orbital phi_j, Orbital &V_i
 
     return false;
 }
-} // namespace mrchem
+}
