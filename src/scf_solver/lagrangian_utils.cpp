@@ -225,18 +225,8 @@ void update_two_body_distributed(double prec,
     mpi_utils::scatterv(send, counts, my_U);
     send = std::vector<ComplexDouble>(); // free the master's copy
 
-    // 1. all orbitals on every worker (own ones are local, the others come from the bank)
-    mrcpp::BankAccount PhiBank;
-    for (int i = 0; i < L; i++)
-        if (mrcpp::mpi::my_func(i)) PhiBank.put_func(i, orbitals[i]);
-    std::vector<Orbital> Phi_loc(L);
-    for (int i = 0; i < L; i++) {
-        if (mrcpp::mpi::my_func(i)) {
-            Phi_loc[i] = orbitals[i];
-        } else {
-            PhiBank.get_func(i, Phi_loc[i], 1);
-        }
-    }
+    // 1. all orbitals on every worker
+    std::vector<Orbital> Phi_loc = fetch_all_orbitals(orbitals);
 
     // 2. own pair potentials, kept for all blocks
     int num_skipped = 0;
@@ -300,8 +290,6 @@ void update_two_body_distributed(double prec,
         AccBank.clear(); // collective: frees the bank memory of this block and acts as the block barrier
     }
     for (size_t p = 0; p < my_pairs.size(); p++) g[p].free();
-    for (int i = 0; i < L; i++)
-        if (not mrcpp::mpi::my_func(i)) Phi_loc[i].free();
     mrcpp::mpi::allreduce_vector(pair_time, mrcpp::mpi::comm_wrk); // collective
     {
         // the per-rank sums of all ranks follow from the pair times and the (known) round-robin assignment

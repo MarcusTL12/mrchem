@@ -35,6 +35,13 @@ class PoissonOperator;
 }
 
 namespace mrchem {
+/** @brief All orbitals on every worker
+ *
+ * Own orbitals are shallow copies of Phi, the others are fetched from the bank (one worker: no bank traffic).
+ * MPI: collective over the workers. The entries that are not own are the caller's to free.
+ */
+std::vector<Orbital> fetch_all_orbitals(OrbitalVector &Phi);
+
 /** @brief precomputes all the <ik|1/r12|jl> 2-electron integrals
  *
  *  @param[in] Phi input orbitals

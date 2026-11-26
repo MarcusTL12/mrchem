@@ -37,30 +37,32 @@ extern mrcpp::MultiResolutionAnalysis<3> *mrchem::MRA;
 
 namespace mrchem {
 
+std::vector<Orbital> fetch_all_orbitals(OrbitalVector &Phi) {
+    const int N = Phi.size();
+    std::vector<Orbital> Phi_loc(N); // not a copy of Phi: the entries that are not own would share the caller's placeholders
+    for (int i = 0; i < N; i++)
+        if (mrcpp::mpi::my_func(i)) Phi_loc[i] = Phi[i];
+    if (mrcpp::mpi::wrk_size == 1) return Phi_loc;
+
+    mrcpp::BankAccount bank; // collective
+    for (int i = 0; i < N; i++)
+        if (mrcpp::mpi::my_func(i)) bank.put_func(i, Phi[i]);
+    for (int i = 0; i < N; i++)
+        if (not mrcpp::mpi::my_func(i)) bank.get_func(i, Phi_loc[i], 1);
+    return Phi_loc;
+}
+
 Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVector &Phi) {
     mrcpp::print::header(3, "Computing two electron integrals");
     Timer t_tot, t_rho(false), t_ovr(false), t_calc(false), t_add(false), t_get(false);
-
-    mrcpp::BankAccount PhiBank; // to put the orbitals
 
     int N = Phi.size();
     double precf = prec / (10*std::sqrt(1 * Phi.size()));
     double prec_m2 = precf / 100; // second multiplication
     mrcpp::PoissonOperator P(*MRA, precf); // one operator for all pairs (same precision)
 
-    // all orbitals on every worker (own ones are local, the others come from the bank); no bank: Phi itself
-    std::vector<Orbital> Phi_loc(N);
-    if (mrcpp::mpi::bank_size > 0) {
-        for (int i = 0; i < N; i++)
-            if (mrcpp::mpi::my_func(i)) PhiBank.put_func(i, Phi[i]);
-    }
     t_get.resume();
-    for (int i = 0; i < N; i++) {
-        if (mrcpp::mpi::bank_size <= 0 or mrcpp::mpi::my_func(i))
-            Phi_loc[i] = Phi[i];
-        else
-            PhiBank.get_func(i, Phi_loc[i], 1);
-    }
+    std::vector<Orbital> Phi_loc = fetch_all_orbitals(Phi);
     t_get.stop();
 
     // compute-and-contract: right after V_ij is computed, kl_Vij(k,l) = <k| l V_ij> is made and V_ij is freed.
@@ -202,7 +204,7 @@ Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVec
 
     t_offd.stop();
     for (int i = 0; i < N; i++)
-        if (not(mrcpp::mpi::bank_size <= 0 or mrcpp::mpi::my_func(i))) Phi_loc[i].free();
+        if (not mrcpp::mpi::my_func(i)) Phi_loc[i].free();
 
     // only the master holds the N^4 tensor
     t_get.resume();
