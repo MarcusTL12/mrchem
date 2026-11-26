@@ -47,7 +47,6 @@ void bcast(double &x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
 void bcast(IntVector &x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
 void bcast(DoubleVector &x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
 void bcast(ComplexMatrix &x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
-void bcast(ComplexTensorR4 &x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
 
 /** @brief Scatter complex numbers from the master: worker r receives counts(r) numbers.
  *
