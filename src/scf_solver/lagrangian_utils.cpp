@@ -128,6 +128,7 @@ void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
     // Computing total density to use for screening potential computations (collective)
     Density rho;
     density::compute(prec, rho, orbitals, DensityType::Total);
+    if (not real_orbitals) make_density_complex(rho); // complex orbitals: the precision steering needs a complex tree
 
     // 0. pair list (j <= l) with max |U_dE2|; decided by the master so that all workers agree
     DoubleVector max_u = DoubleVector::Zero(L * L);

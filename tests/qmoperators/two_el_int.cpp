@@ -90,3 +90,40 @@ TEST_CASE("TwoElInt", "[two_el_int]") {
    }
 
 }
+
+// Constant phases phi_i -> exp(i theta_i) phi_i only multiply the integrals: T(i,k,j,l) -> exp(i (theta_j - theta_i + theta_l - theta_k)) T(i,k,j,l).
+// (A separate test case: the checks run on the master only, and an early `return` on the other ranks inside a SECTION
+// leaves them out of step with the master when Catch2 reruns the test case for the next section.)
+TEST_CASE("TwoElInt complex orbitals", "[two_el_int]") {
+    const double prec = 1.0e-3;
+    const int nShells = 2;
+    const int ns[2] = {1, 2};
+    const double theta[2] = {0.7, -1.1};
+
+    OrbitalVector Phi, Phi_c;
+    for (int i = 0; i < nShells; i++) {
+        Phi.push_back(Orbital(SPIN::Paired));
+        Phi_c.push_back(Orbital(SPIN::Paired));
+    }
+    Phi.distribute();
+    Phi_c.distribute();
+    for (int i = 0; i < nShells; i++) {
+        HydrogenFunction f(ns[i], 0, 0);
+        const ComplexDouble ph = std::exp(ComplexDouble(0.0, theta[i]));
+        std::function<ComplexDouble(const mrcpp::Coord<3> &)> fc = [&f, ph](const mrcpp::Coord<3> &r) -> ComplexDouble { return ph * f.evalf(r); };
+        if (mrcpp::mpi::my_func(Phi[i])) mrcpp::project(Phi[i], f, prec);
+        if (mrcpp::mpi::my_func(Phi_c[i])) mrcpp::project_cplx(Phi_c[i], fc, prec);
+    }
+    auto T_real = calc_2elintegrals(prec, Phi);
+    auto T_cplx = calc_2elintegrals(prec, Phi_c);
+    if (mrcpp::mpi::wrk_rank == 0) { // the tensors are only valid on the master
+        for (int i = 0; i < nShells; i++)
+            for (int k = 0; k < nShells; k++)
+                for (int j = 0; j < nShells; j++)
+                    for (int l = 0; l < nShells; l++) {
+                        const ComplexDouble expected = std::exp(ComplexDouble(0.0, theta[j] - theta[i] + theta[l] - theta[k])) * T_real(i, k, j, l);
+                        INFO("(" << i << k << j << l << ")");
+                        CHECK(std::abs(T_cplx(i, k, j, l) - expected) < prec);
+                    }
+    }
+}

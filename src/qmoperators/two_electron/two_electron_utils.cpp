@@ -52,6 +52,13 @@ std::vector<Orbital> fetch_all_orbitals(OrbitalVector &Phi) {
     return Phi_loc;
 }
 
+void make_density_complex(Density &rho) {
+    Density rho_c;
+    mrcpp::CopyToComplex(rho_c, rho);
+    rho.free();
+    rho = rho_c;
+}
+
 Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVector &Phi) {
     mrcpp::print::header(3, "Computing two electron integrals");
     Timer t_tot, t_rho(false), t_ovr(false), t_calc(false), t_add(false), t_get(false);
@@ -92,6 +99,7 @@ Eigen::Tensor<std::complex<double>, 4> calc_2elintegrals(double prec, OrbitalVec
     t_rho.resume();
     Density rho;
     density::compute(prec, rho, Phi, DensityType::Total);
+    if (not Phi_loc[0].isreal()) make_density_complex(rho); // complex orbitals: the precision steering needs a complex tree
     t_rho.stop();
 
     // Initialize and compute own diagonal elements

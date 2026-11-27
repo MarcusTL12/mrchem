@@ -42,6 +42,13 @@ namespace mrchem {
  */
 std::vector<Orbital> fetch_all_orbitals(OrbitalVector &Phi);
 
+/** @brief Replace the (real) density of complex orbitals by a complex copy
+ *
+ * `ij_r12` steers the precision of the Poisson application with the trees of rho and of the two orbitals; for complex
+ * orbitals it only uses complex trees, so a real rho would be left out. Make it once per caller, not once per pair.
+ */
+void make_density_complex(Density &rho);
+
 /** @brief precomputes all the <ik|1/r12|jl> 2-electron integrals
  *
  *  @param[in] Phi input orbitals

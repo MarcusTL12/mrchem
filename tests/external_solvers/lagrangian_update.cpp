@@ -47,6 +47,7 @@ void oracle_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
     auto coeff = [real_orbitals](ComplexDouble c) { return real_orbitals ? ComplexDouble(c.real(), 0.0) : c; };
     Density rho;
     density::compute(prec, rho, orbitals, DensityType::Total);
+    if (not real_orbitals) make_density_complex(rho);
     for (int j = 0; j < L; j++) {
         for (int l = 0; l < L; l++) {
             double max_coef = 0.0;
