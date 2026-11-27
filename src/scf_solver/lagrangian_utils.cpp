@@ -161,14 +161,14 @@ void update_two_body(double prec,
     }
     mpi_utils::bcast(max_u);
     struct MyPair {
-        int j, l, ip;
+        int j, l;
     };
     std::vector<std::vector<MyPair>> all_pairs(P); // round-robin over the pair list, the same on every rank (replicated data)
     int ip = 0;
     for (int j = 0; j < L; j++)
         for (int l = j; l < L; l++)
             if (max_u(j * L + l) >= 1.0e-16) {
-                all_pairs[ip % P].push_back({j, l, ip});
+                all_pairs[ip % P].push_back({j, l});
                 ip++;
             }
     const std::vector<MyPair> &my_pairs = all_pairs[me];
@@ -203,8 +203,8 @@ void update_two_body(double prec,
     std::unique_ptr<mrcpp::BankAccount> AccBank; // collective
     if (P > 1) AccBank = std::make_unique<mrcpp::BankAccount>();
     int num_skipped = 0;
-    DoubleVector pair_time = DoubleVector::Zero(ip); // seconds per pair on its owner (diagnostics)
-    std::vector<Orbital> g(my_pairs.size());         // pair potentials: made in the first block, kept for the later blocks
+    mrcpp::Timer t_pot(false), t_prod(false), t_red(false); // potentials / products / reduction (diagnostics)
+    std::vector<Orbital> g(my_pairs.size());                // pair potentials: made in the first block, kept for the later blocks
     std::vector<char> skip(my_pairs.size(), 0);
     for (int m0 = 0; m0 < L; m0 += B) {
         const int m1 = std::min(L, m0 + B);
@@ -212,26 +212,29 @@ void update_two_body(double prec,
         mrcpp::CompFunctionVector &Acc = (P == 1) ? static_cast<mrcpp::CompFunctionVector &>(new_Phi) : Acc_loc;
         for (size_t p = 0; p < my_pairs.size(); p++) {
             const auto &pr = my_pairs[p];
-            mrcpp::Timer t_pair;
             if (m0 == 0) {
+                t_pot.resume();
                 g[p] = Phi_loc[pr.j].paramCopy(true);
                 if (ij_r12(prec / max_u(pr.j * L + pr.l), rho, Phi_loc[pr.j], Phi_loc[pr.l], g[p])) {
                     skip[p] = 1;
                     num_skipped++;
                 }
+                t_pot.stop();
             }
             if (not skip[p]) {
+                t_prod.resume();
                 const ComplexDouble *u1 = my_U.data() + p * slice;
                 if (P == 1) {
                     pair_slice(U_dE2, pr.j, pr.l, one_slice.data());
                     u1 = one_slice.data();
                 }
                 add_pair_contribution(prec, real_orbitals, pr.j, pr.l, g[p], Phi_loc, u1, u1 + L * L, denom, m0, m1, Acc);
+                t_prod.stop();
             }
             if (m1 == L) g[p].free(); // last block
-            pair_time(pr.ip) += t_pair.elapsed();
         }
         if (P == 1) continue;
+        t_red.resume();
 
         // which worker has a partial sum for which target of this block (from the actual results; one collective)
         IntVector has_part = IntVector::Zero(L * P);
@@ -262,17 +265,19 @@ void update_two_body(double prec,
             if (not mrcpp::mpi::my_func(new_Phi[m])) MSG_ABORT("Two-body update: the sum for orbital " << m << " is not on its owner"); // add() takes over the rank of its argument
         }
         AccBank->clear(); // collective: frees the bank memory of this block and acts as the block barrier
+        t_red.stop();
     }
-    mrcpp::mpi::allreduce_vector(pair_time, mrcpp::mpi::comm_wrk); // collective
     {
-        // the per-rank sums of all ranks follow from the pair times and the (known) round-robin assignment
-        DoubleVector rank_time = DoubleVector::Zero(P);
-        for (int r = 0; r < P; r++)
-            for (int q = r; q < pair_time.size(); q += P) rank_time(r) += pair_time(q);
-        println(3,
-                "2e pair loop: " << pair_time.size() << " pairs on " << P << " workers, time per worker min/mean/max = " << rank_time.minCoeff() << " / " << rank_time.mean() << " / "
-                                 << rank_time.maxCoeff() << " s");
-        if (mrcpp::Printer::getPrintLevel() >= 4) println(4, "2e pair times: " << pair_time.transpose());
+        DoubleVector t = DoubleVector::Zero(3 * P); // seconds per worker: potentials, products, reduction
+        t.segment(3 * me, 3) << t_pot.elapsed(), t_prod.elapsed(), t_red.elapsed();
+        mrcpp::mpi::allreduce_vector(t, mrcpp::mpi::comm_wrk); // collective
+        const char *name[3] = {"potentials", "products", "reduction"};
+        for (int i = 0; i < 3; i++) {
+            DoubleVector ti(P);
+            for (int r = 0; r < P; r++) ti(r) = t(3 * r + i);
+            println(3,
+                    "2e update " << name[i] << ": " << ip << " pairs on " << P << " workers, time per worker min/mean/max = " << ti.minCoeff() << " / " << ti.mean() << " / " << ti.maxCoeff() << " s");
+        }
     }
     IntVector skipped = IntVector::Constant(1, num_skipped);
     mrcpp::mpi::allreduce_vector(skipped, mrcpp::mpi::comm_wrk); // collective
