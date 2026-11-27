@@ -25,6 +25,7 @@
 
 #include "lagrangian_utils.h"
 
+#include <limits>
 #include <memory>
 
 #include <MRCPP/Parallel>
@@ -41,7 +42,7 @@ namespace lagrangian {
 
 namespace {
 
-/** @brief Block size B (number of target orbitals m per block) used when `requested` <= 0
+/** @brief Block size B (number of target orbitals m per block) used when `block_size` <= 0
  *
  * Same style as `calc_2elintegrals`: L / sqrt(14 W) clamped to 2...16 (W = number of workers), at most L.
  */
@@ -56,7 +57,7 @@ int default_block_size(int L, int W) {
  * target[m] += conj(g) * (sum_k c2(m,k) phi_k)         (complex orbitals, l != j: the (l,j) term, g_lj = conj(g_jl))
  *
  * @param u1, u2: U_dE2(m,j,k,l) and U_dE2(m,l,k,j), stored as u[m + L*k]
- * @param denom: 1-RDM (or multiplier) diagonal per target, 0 means "skip this target"
+ * @param denom: 1-RDM diagonal per target, 0 means "skip this target"
  */
 void add_pair_contribution(double prec,
                            bool real_orbitals,
@@ -160,11 +161,13 @@ void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
     const int slice = 2 * L * L;
     std::vector<ComplexDouble> my_U;
     if (P > 1) {
+        // MPI counts are int: the same check on all ranks (L > about 180 orbitals)
+        if (2LL * slice * ip > std::numeric_limits<int>::max()) MSG_ABORT("Two-body update: U_dE2 is too large for one MPI_Scatterv (" << L << " orbitals)");
         IntVector counts(P);
         for (int r = 0; r < P; r++) counts(r) = slice * static_cast<int>(all_pairs[r].size());
         std::vector<ComplexDouble> send;
         if (me == 0) {
-            send.resize(static_cast<size_t>(counts.sum()));
+            send.resize(static_cast<size_t>(slice) * ip);
             size_t pos = 0;
             for (int r = 0; r < P; r++)
                 for (auto &pr : all_pairs[r]) {
@@ -205,11 +208,8 @@ void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
             }
             if (not skip[p]) {
                 t_prod.resume();
-                const ComplexDouble *u1 = my_U.data() + p * slice;
-                if (P == 1) {
-                    pair_slice(U_dE2, pr.j, pr.l, one_slice.data());
-                    u1 = one_slice.data();
-                }
+                const ComplexDouble *u1 = (P == 1) ? one_slice.data() : my_U.data() + p * slice;
+                if (P == 1) pair_slice(U_dE2, pr.j, pr.l, one_slice.data());
                 add_pair_contribution(prec, real_orbitals, pr.j, pr.l, g[p], Phi_loc, u1, u1 + L * L, denom, m0, m1, Acc);
                 t_prod.stop();
             }

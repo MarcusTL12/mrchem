@@ -68,7 +68,8 @@ public:
     /** @brief Dense post-processing for the orbital update on the master, results on all workers
      *
      * The master computes the Lagrange multipliers, diagonalizes the 1-RDM and computes the Helmholtz
-     * coefficients and U_dE2; one_rdm, lag_coeff, basis_change and helm_coeff are then broadcast; U_dE2 is valid on the master only (empty on the other workers).
+     * coefficients and U_dE2; one_rdm, lag_coeff, basis_change and helm_coeff are then broadcast;
+     * U_dE2 is valid on the master only (empty on the other workers).
      * MPI: collective over the worker communicator. Only the master needs the RDMs and integrals. */
     void prepare_orbital_update();
 

@@ -9,6 +9,8 @@ from tester import *  # isort:skip
 
 options = script_cli()
 
+# NB: the start orbitals are real, so this test does not catch conjugation errors (see the complex tests in
+# lagrangian_update.cpp and two_el_int.cpp); it checks complex mode = real mode end to end.
 # energy after each cycle of the Lagrangian solver (cycles is a list: index 0, 1, 2)
 def CYCLE_ENERGY(i):
     return ("output", "lag_calculation", "lag_solver", "cycles", i, "energy_total")

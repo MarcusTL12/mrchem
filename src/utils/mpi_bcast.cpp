@@ -80,12 +80,14 @@ void scatterv(const std::vector<ComplexDouble> &send, const IntVector &counts, s
     // complex numbers are sent as pairs of doubles
     std::vector<int> cnt(size), dsp(size);
     long long off = 0; // the counts are the same on all ranks, so all ranks abort together
+    for (int r = 0; r < size; r++) off += 2LL * counts(r);
+    if (off > std::numeric_limits<int>::max()) MSG_ABORT("scatterv: message too large for a single MPI_Scatterv");
+    off = 0;
     for (int r = 0; r < size; r++) {
         cnt[r] = 2 * counts(r);
         dsp[r] = static_cast<int>(off);
         off += cnt[r];
     }
-    if (off > std::numeric_limits<int>::max()) MSG_ABORT("scatterv: message too large for a single MPI_Scatterv");
     recv.assign(counts(rank), ComplexDouble(0.0, 0.0));
     const double *sp = (rank == 0 and not send.empty()) ? reinterpret_cast<const double *>(send.data()) : nullptr;
     MPI_Scatterv(sp, cnt.data(), dsp.data(), MPI_DOUBLE, reinterpret_cast<double *>(recv.data()), cnt[rank], MPI_DOUBLE, 0, comm);
