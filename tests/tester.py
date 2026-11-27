@@ -207,6 +207,8 @@ def nested_get(d, ks):
     Adapted from: https://stackoverflow.com/a/40675868/2528668
     """
     def _func(x, k):
+        if isinstance(x, list):
+            return x[k] if isinstance(k, int) and -len(x) <= k < len(x) else None
         return x.get(k, None) if isinstance(x, dict) else None
 
     return reduce(_func, ks, d)

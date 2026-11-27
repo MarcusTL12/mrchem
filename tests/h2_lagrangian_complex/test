@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from tester import *  # isort:skip
+
+options = script_cli()
+
+# energy after each cycle of the Lagrangian solver (cycles is a list: index 0, 1, 2)
+def CYCLE_ENERGY(i):
+    return ("output", "lag_calculation", "lag_solver", "cycles", i, "energy_total")
+
+filters = {
+    CYCLE_ENERGY(0): rel_tolerance(1.0e-6),
+    CYCLE_ENERGY(1): rel_tolerance(1.0e-6),
+    CYCLE_ENERGY(2): rel_tolerance(1.0e-6),
+}
+
+ierr = run(options, input_file="h2", filters=filters)
+
+sys.exit(ierr)
