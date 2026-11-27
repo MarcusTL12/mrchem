@@ -42,14 +42,7 @@ namespace lagrangian_update_tests {
 
 namespace {
 /** Serial oracle: the pre-MPI two-body update loop (products first), kept here verbatim as a reference for the distributed versions. */
-void oracle_two_body(double prec,
-                     double threshold,
-                     bool real_orbitals,
-                     OrbitalVector &orbitals,
-                     const ComplexMatrix &one_rdm,
-                     const ComplexMatrix &lag_coeff,
-                     const ComplexTensorR4 &U_dE2,
-                     OrbitalVector &new_Phi) {
+void oracle_two_body(double prec, double threshold, bool real_orbitals, OrbitalVector &orbitals, const ComplexMatrix &one_rdm, const ComplexTensorR4 &U_dE2, OrbitalVector &new_Phi) {
     const int L = orbitals.size();
     auto coeff = [real_orbitals](ComplexDouble c) { return real_orbitals ? ComplexDouble(c.real(), 0.0) : c; };
     Density rho;
@@ -68,13 +61,8 @@ void oracle_two_body(double prec,
                 Orbital state;
                 mrcpp::multiply(state, g_jl, orbitals[k], prec);
                 for (int m = 0; m < L; m++) {
-                    ComplexDouble denom;
-                    if (std::abs(one_rdm(m, m)) > threshold)
-                        denom = one_rdm(m, m);
-                    else if (std::abs(lag_coeff(m, m)) > threshold)
-                        denom = lag_coeff(m, m);
-                    else
-                        continue;
+                    if (std::abs(one_rdm(m, m)) <= threshold) continue;
+                    const ComplexDouble denom = one_rdm(m, m);
                     ComplexDouble u = U_dE2(m, j, k, l);
                     if (l != j) u += U_dE2(m, l, k, j);
                     new_Phi[m].add(coeff(2.0 * u / denom), state);
@@ -113,7 +101,6 @@ TEST_CASE("Lagrangian two-body update vs serial oracle", "[lagrangian_update]") 
             for (int c = 0; c < L; c++)
                 for (int e = 0; e < L; e++) U_dE2(a, b, c, e) = ComplexDouble(d(gen), 0.0);
     ComplexMatrix one_rdm = ComplexMatrix::Identity(L, L) * 1.5;
-    ComplexMatrix lag = ComplexMatrix::Identity(L, L) * -0.5;
 
     auto start = [&]() {
         OrbitalVector N;
@@ -127,13 +114,13 @@ TEST_CASE("Lagrangian two-body update vs serial oracle", "[lagrangian_update]") 
 
     OrbitalVector ref = start();
     OrbitalVector test = start();
-    oracle_two_body(prec, 1.0e-10, true, Phi, one_rdm, lag, U_dE2, ref);
-    lagrangian::update_two_body(prec, 1.0e-10, true, Phi, one_rdm, lag, U_dE2, test);
+    oracle_two_body(prec, 1.0e-10, true, Phi, one_rdm, U_dE2, ref);
+    lagrangian::update_two_body(prec, 1.0e-10, true, Phi, one_rdm, U_dE2, test);
     // the block size only changes the grouping of the work: B = 1 and B = L must agree to rounding
     OrbitalVector test_b1 = start();
     OrbitalVector test_bL = start();
-    lagrangian::update_two_body(prec, 1.0e-10, true, Phi, one_rdm, lag, U_dE2, test_b1, 1);
-    lagrangian::update_two_body(prec, 1.0e-10, true, Phi, one_rdm, lag, U_dE2, test_bL, L);
+    lagrangian::update_two_body(prec, 1.0e-10, true, Phi, one_rdm, U_dE2, test_b1, 1);
+    lagrangian::update_two_body(prec, 1.0e-10, true, Phi, one_rdm, U_dE2, test_bL, L);
 
     for (int m = 0; m < L; m++) {
         // distributed path: only the owner of m receives the sum

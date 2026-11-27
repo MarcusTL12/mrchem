@@ -39,10 +39,10 @@ namespace lagrangian {
 /** @brief Two-body term of the orbital update (before the Helmholtz kernel)
  *
  * @param prec: precision of the products and potentials
- * @param threshold: occupations/multipliers below this are skipped
+ * @param threshold: targets with a 1-RDM diagonal below this are skipped
  * @param real_orbitals: real mode (coefficients are truncated to their real part)
  * @param orbitals: current orbitals (old basis)
- * @param one_rdm, lag_coeff: 1-RDM and Lagrange multipliers in the new basis
+ * @param one_rdm: 1-RDM in the new basis
  * @param U_dE2: U_dE2(m,j,k,l) = sum_i U(m,i) two_rdm(i,j,k,l), m in the new basis
  * @param new_Phi: in/out, the term is accumulated into it
  * @param block_size: number of target orbitals per block in the distributed path (<= 0: default from the number of workers)
@@ -55,7 +55,6 @@ void update_two_body(double prec,
                      bool real_orbitals,
                      OrbitalVector &orbitals,
                      const ComplexMatrix &one_rdm,
-                     const ComplexMatrix &lag_coeff,
                      const ComplexTensorR4 &U_dE2,
                      OrbitalVector &new_Phi,
                      int block_size = 0);

@@ -99,19 +99,6 @@ void add_pair_contribution(double prec,
     }
 }
 
-std::vector<ComplexDouble> make_denominators(double threshold, const ComplexMatrix &one_rdm, const ComplexMatrix &lag_coeff) {
-    const int L = one_rdm.rows();
-    std::vector<ComplexDouble> denom(L, ComplexDouble(0.0, 0.0));
-    for (int m = 0; m < L; m++) {
-        if (std::abs(one_rdm(m, m)) > threshold)
-            denom[m] = one_rdm(m, m);
-        else if (std::abs(lag_coeff(m, m)) > threshold)
-            denom[m] = lag_coeff(m, m);
-        // else: both below threshold, the target is skipped
-    }
-    return denom;
-}
-
 /** @brief u1(m,k) = U_dE2(m,j,k,l) and u2(m,k) = U_dE2(m,l,k,j) of one pair, stored as u[m + L*k], u2 = u1 + L*L */
 void pair_slice(const ComplexTensorR4 &U_dE2, int j, int l, ComplexDouble *u1) {
     const int L = U_dE2.dimension(0);
@@ -125,15 +112,7 @@ void pair_slice(const ComplexTensorR4 &U_dE2, int j, int l, ComplexDouble *u1) {
 
 } // namespace
 
-void update_two_body(double prec,
-                     double threshold,
-                     bool real_orbitals,
-                     OrbitalVector &orbitals,
-                     const ComplexMatrix &one_rdm,
-                     const ComplexMatrix &lag_coeff,
-                     const ComplexTensorR4 &U_dE2,
-                     OrbitalVector &new_Phi,
-                     int block_size) {
+void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalVector &orbitals, const ComplexMatrix &one_rdm, const ComplexTensorR4 &U_dE2, OrbitalVector &new_Phi, int block_size) {
     // Pair-distributed update. MPI: collective over the worker communicator. The orbitals are distributed (orbital i lives
     // on rank i % wrk_size); the pairs (j<=l) are distributed round-robin and their potentials are kept; the targets m are
     // handled in blocks of B: the partial sums of a block go through the bank and are added up by the owner of m in a fixed
@@ -142,7 +121,9 @@ void update_two_body(double prec,
     const int L = orbitals.size();
     const int me = mrcpp::mpi::wrk_rank;
     const int P = mrcpp::mpi::wrk_size;
-    const auto denom = make_denominators(threshold, one_rdm, lag_coeff);
+    std::vector<ComplexDouble> denom(L, ComplexDouble(0.0, 0.0)); // 0: the target is skipped
+    for (int m = 0; m < L; m++)
+        if (std::abs(one_rdm(m, m)) > threshold) denom[m] = one_rdm(m, m);
 
     // Computing total density to use for screening potential computations (collective)
     Density rho;
