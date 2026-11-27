@@ -25,6 +25,8 @@
 
 #include "lagrangian_utils.h"
 
+#include <memory>
+
 #include <MRCPP/Parallel>
 #include <MRCPP/Printer>
 #include <MRCPP/Timer>
@@ -56,7 +58,6 @@ int default_block_size(int L, int W) {
  * @param u1, u2: U_dE2(m,j,k,l) and U_dE2(m,l,k,j), stored as u[m + L*k]
  * @param denom: 1-RDM (or multiplier) diagonal per target, 0 means "skip this target"
  */
-template <class Target>
 void add_pair_contribution(double prec,
                            bool real_orbitals,
                            int j,
@@ -68,7 +69,7 @@ void add_pair_contribution(double prec,
                            const std::vector<ComplexDouble> &denom,
                            int m0,
                            int m1,
-                           Target &target) {
+                           mrcpp::CompFunctionVector &target) {
     const int L = Phi_loc.size();
     auto coeff_ = [real_orbitals](ComplexDouble c) { return real_orbitals ? ComplexDouble(c.real(), 0.0) : c; };
     std::vector<ComplexDouble> c1(L), c2(L);
@@ -111,74 +112,43 @@ std::vector<ComplexDouble> make_denominators(double threshold, const ComplexMatr
     return denom;
 }
 
-/** @brief Serial path (one worker): all orbitals are local, accumulation directly into new_Phi, one block */
-void update_two_body_serial(double prec,
-                            double threshold,
-                            bool real_orbitals,
-                            OrbitalVector &orbitals,
-                            const ComplexMatrix &one_rdm,
-                            const ComplexMatrix &lag_coeff,
-                            const ComplexTensorR4 &U_dE2,
-                            Density &rho,
-                            OrbitalVector &new_Phi) {
-    const int L = orbitals.size();
-    const auto denom = make_denominators(threshold, one_rdm, lag_coeff);
-    std::vector<Orbital> Phi_loc(orbitals.begin(), orbitals.end());
-    std::vector<ComplexDouble> u1(static_cast<size_t>(L) * L), u2(static_cast<size_t>(L) * L);
-
-    int num_skipped = 0;
-
-    // two-body term: m on the new basis (through U_dE2), j, k, l on the old basis (like two_rdm)
-    for (int j = 0; j < L; j++) {
-        println(3, "Orbital " << j + 1 << " out of " << L);
-        for (int l = j; l < L; l++) { // Triangular loop l >= j
-            // g_jl = poisson(Phi[j]^* * Phi[l]) (the MRCPP kernel is already 1/|r-r'|, no 4*pi as in python)
-            Orbital g_jl = orbitals[j].paramCopy(true);
-
-            double max_coef = 0.0;
-            for (int k = 0; k < L; k++) {
-                for (int m = 0; m < L; m++) {
-                    u1[m + L * k] = U_dE2(m, j, k, l);
-                    u2[m + L * k] = U_dE2(m, l, k, j);
-                    max_coef = std::max(max_coef, std::max(std::abs(u1[m + L * k]), std::abs(u2[m + L * k])));
-                }
-            }
-
-            if (max_coef < 1.0e-16 or ij_r12(prec / max_coef, rho, orbitals[j], orbitals[l], g_jl)) {
-                num_skipped++;
-                continue;
-            }
-            add_pair_contribution(prec, real_orbitals, j, l, g_jl, Phi_loc, u1.data(), u2.data(), denom, 0, L, new_Phi);
-            g_jl.free();
+/** @brief u1(m,k) = U_dE2(m,j,k,l) and u2(m,k) = U_dE2(m,l,k,j) of one pair, stored as u[m + L*k], u2 = u1 + L*L */
+void pair_slice(const ComplexTensorR4 &U_dE2, int j, int l, ComplexDouble *u1) {
+    const int L = U_dE2.dimension(0);
+    ComplexDouble *u2 = u1 + L * L;
+    for (int k = 0; k < L; k++)
+        for (int m = 0; m < L; m++) {
+            u1[m + L * k] = U_dE2(m, j, k, l);
+            u2[m + L * k] = U_dE2(m, l, k, j);
         }
-    }
-    MSG_INFO("Skipped " << num_skipped << " orbital pairs");
 }
 
-/** @brief Distributed path (several workers + bank): pair-distributed update
- *
- * MPI: collective over the worker communicator. The orbitals are distributed (orbital i lives on rank i % wrk_size);
- * the pairs (j<=l) are distributed round-robin and their potentials are kept; the targets m are handled in blocks of B:
- * the partial sums of a block go through the bank and are added up by the owner of m in a fixed rank order
- * (reproducible for a given number of ranks).
- */
-void update_two_body_distributed(double prec,
-                                 double threshold,
-                                 bool real_orbitals,
-                                 int block_size,
-                                 OrbitalVector &orbitals,
-                                 const ComplexMatrix &one_rdm,
-                                 const ComplexMatrix &lag_coeff,
-                                 const ComplexTensorR4 &U_dE2,
-                                 Density &rho,
-                                 OrbitalVector &new_Phi) {
+} // namespace
+
+void update_two_body(double prec,
+                     double threshold,
+                     bool real_orbitals,
+                     OrbitalVector &orbitals,
+                     const ComplexMatrix &one_rdm,
+                     const ComplexMatrix &lag_coeff,
+                     const ComplexTensorR4 &U_dE2,
+                     OrbitalVector &new_Phi,
+                     int block_size) {
+    // Pair-distributed update. MPI: collective over the worker communicator. The orbitals are distributed (orbital i lives
+    // on rank i % wrk_size); the pairs (j<=l) are distributed round-robin and their potentials are kept; the targets m are
+    // handled in blocks of B: the partial sums of a block go through the bank and are added up by the owner of m in a fixed
+    // rank order (reproducible for a given number of ranks). One worker (also np=2: 1 worker + 1 bank): one block, no bank,
+    // the potentials are freed after use and new_Phi is the accumulator.
     const int L = orbitals.size();
     const int me = mrcpp::mpi::wrk_rank;
     const int P = mrcpp::mpi::wrk_size;
     const auto denom = make_denominators(threshold, one_rdm, lag_coeff);
 
+    // Computing total density to use for screening potential computations (collective)
+    Density rho;
+    density::compute(prec, rho, orbitals, DensityType::Total);
+
     // 0. pair list (j <= l) with max |U_dE2|; decided by the master so that all workers agree
-    IntVector use_pair = IntVector::Zero(L * L);
     DoubleVector max_u = DoubleVector::Zero(L * L);
     if (me == 0) {
         for (int j = 0; j < L; j++)
@@ -187,10 +157,8 @@ void update_two_body_distributed(double prec,
                 for (int k = 0; k < L; k++)
                     for (int m = 0; m < L; m++) mc = std::max(mc, std::max(std::abs(U_dE2(m, j, k, l)), std::abs(U_dE2(m, l, k, j))));
                 max_u(j * L + l) = mc;
-                use_pair(j * L + l) = (mc >= 1.0e-16) ? 1 : 0;
             }
     }
-    mpi_utils::bcast(use_pair);
     mpi_utils::bcast(max_u);
     struct MyPair {
         int j, l, ip;
@@ -199,66 +167,71 @@ void update_two_body_distributed(double prec,
     int ip = 0;
     for (int j = 0; j < L; j++)
         for (int l = j; l < L; l++)
-            if (use_pair(j * L + l)) {
+            if (max_u(j * L + l) >= 1.0e-16) {
                 all_pairs[ip % P].push_back({j, l, ip});
                 ip++;
             }
     const std::vector<MyPair> &my_pairs = all_pairs[me];
 
-    // 0b. U_dE2 lives on the master only: each worker receives the slices of its own pairs,
-    //     2*L*L numbers per pair: u1(m,k) = U_dE2(m,j,k,l) and u2(m,k) = U_dE2(m,l,k,j), index m + L*k
+    // 0b. U_dE2 lives on the master only. P > 1: each worker receives the slices of its own pairs (2*L*L numbers per pair).
+    //     P == 1: the slice of a pair is read from U_dE2 when it is needed.
     const int slice = 2 * L * L;
-    IntVector counts(P);
-    for (int r = 0; r < P; r++) counts(r) = slice * static_cast<int>(all_pairs[r].size());
-    std::vector<ComplexDouble> send;
-    if (me == 0) {
-        send.reserve(static_cast<size_t>(counts.sum()));
-        for (int r = 0; r < P; r++)
-            for (auto &pr : all_pairs[r]) {
-                for (int k = 0; k < L; k++)
-                    for (int m = 0; m < L; m++) send.push_back(U_dE2(m, pr.j, k, pr.l));
-                for (int k = 0; k < L; k++)
-                    for (int m = 0; m < L; m++) send.push_back(U_dE2(m, pr.l, k, pr.j));
-            }
-    }
     std::vector<ComplexDouble> my_U;
-    mpi_utils::scatterv(send, counts, my_U);
-    send = std::vector<ComplexDouble>(); // free the master's copy
+    if (P > 1) {
+        IntVector counts(P);
+        for (int r = 0; r < P; r++) counts(r) = slice * static_cast<int>(all_pairs[r].size());
+        std::vector<ComplexDouble> send;
+        if (me == 0) {
+            send.resize(static_cast<size_t>(counts.sum()));
+            size_t pos = 0;
+            for (int r = 0; r < P; r++)
+                for (auto &pr : all_pairs[r]) {
+                    pair_slice(U_dE2, pr.j, pr.l, send.data() + pos);
+                    pos += slice;
+                }
+        }
+        mpi_utils::scatterv(send, counts, my_U);
+    }
+    std::vector<ComplexDouble> one_slice(P == 1 ? slice : 0);
 
     // 1. all orbitals on every worker
     std::vector<Orbital> Phi_loc = fetch_all_orbitals(orbitals);
 
-    // 2. own pair potentials, kept for all blocks
+    // 2. blocks of B targets (the same boundaries on all workers); one block for one worker
+    const int B = (P == 1) ? L : (block_size > 0) ? std::min(block_size, L) : default_block_size(L, P);
+    println(3, "2e update: block size " << B << " (" << (L + B - 1) / B << " blocks)");
+    std::unique_ptr<mrcpp::BankAccount> AccBank; // collective
+    if (P > 1) AccBank = std::make_unique<mrcpp::BankAccount>();
     int num_skipped = 0;
     DoubleVector pair_time = DoubleVector::Zero(ip); // seconds per pair on its owner (diagnostics)
-    std::vector<Orbital> g(my_pairs.size());
+    std::vector<Orbital> g(my_pairs.size());         // pair potentials: made in the first block, kept for the later blocks
     std::vector<char> skip(my_pairs.size(), 0);
-    for (size_t p = 0; p < my_pairs.size(); p++) {
-        const auto &pr = my_pairs[p];
-        mrcpp::Timer t_pair;
-        g[p] = Phi_loc[pr.j].paramCopy(true);
-        if (ij_r12(prec / max_u(pr.j * L + pr.l), rho, Phi_loc[pr.j], Phi_loc[pr.l], g[p])) {
-            skip[p] = 1;
-            num_skipped++;
-        }
-        pair_time(pr.ip) += t_pair.elapsed();
-    }
-
-    // 3. blocks of B targets (the same boundaries on all workers)
-    const int B = (block_size > 0) ? std::min(block_size, L) : default_block_size(L, P);
-    println(3, "2e update: block size " << B << " (" << (L + B - 1) / B << " blocks)");
-    mrcpp::BankAccount AccBank; // collective
     for (int m0 = 0; m0 < L; m0 += B) {
         const int m1 = std::min(L, m0 + B);
-        std::vector<Orbital> Acc(L);
+        mrcpp::CompFunctionVector Acc_loc(P > 1 ? L : 0);
+        mrcpp::CompFunctionVector &Acc = (P == 1) ? static_cast<mrcpp::CompFunctionVector &>(new_Phi) : Acc_loc;
         for (size_t p = 0; p < my_pairs.size(); p++) {
-            if (skip[p]) continue;
             const auto &pr = my_pairs[p];
             mrcpp::Timer t_pair;
-            const ComplexDouble *u1 = my_U.data() + p * slice;
-            add_pair_contribution(prec, real_orbitals, pr.j, pr.l, g[p], Phi_loc, u1, u1 + L * L, denom, m0, m1, Acc);
+            if (m0 == 0) {
+                g[p] = Phi_loc[pr.j].paramCopy(true);
+                if (ij_r12(prec / max_u(pr.j * L + pr.l), rho, Phi_loc[pr.j], Phi_loc[pr.l], g[p])) {
+                    skip[p] = 1;
+                    num_skipped++;
+                }
+            }
+            if (not skip[p]) {
+                const ComplexDouble *u1 = my_U.data() + p * slice;
+                if (P == 1) {
+                    pair_slice(U_dE2, pr.j, pr.l, one_slice.data());
+                    u1 = one_slice.data();
+                }
+                add_pair_contribution(prec, real_orbitals, pr.j, pr.l, g[p], Phi_loc, u1, u1 + L * L, denom, m0, m1, Acc);
+            }
+            if (m1 == L) g[p].free(); // last block
             pair_time(pr.ip) += t_pair.elapsed();
         }
+        if (P == 1) continue;
 
         // which worker has a partial sum for which target of this block (from the actual results; one collective)
         IntVector has_part = IntVector::Zero(L * P);
@@ -268,7 +241,7 @@ void update_two_body_distributed(double prec,
         // send the partial sums of foreign targets to the bank, owners add them up in rank order
         for (int m = m0; m < m1; m++) {
             if (has_part(m + L * me) and not mrcpp::mpi::my_func(m)) {
-                AccBank.put_func(m + L * me, Acc[m]);
+                AccBank->put_func(m + L * me, Acc[m]);
                 Acc[m].free();
             }
         }
@@ -280,16 +253,16 @@ void update_two_body_distributed(double prec,
                     new_Phi[m].add(1.0, Acc[m]);
                 } else {
                     Orbital f;
-                    AccBank.get_func(m + L * r, f, 1);
+                    AccBank->get_func(m + L * r, f, 1);
                     new_Phi[m].add(1.0, f);
                     f.free();
                 }
             }
             Acc[m].free();
+            if (not mrcpp::mpi::my_func(new_Phi[m])) MSG_ABORT("Two-body update: the sum for orbital " << m << " is not on its owner"); // add() takes over the rank of its argument
         }
-        AccBank.clear(); // collective: frees the bank memory of this block and acts as the block barrier
+        AccBank->clear(); // collective: frees the bank memory of this block and acts as the block barrier
     }
-    for (size_t p = 0; p < my_pairs.size(); p++) g[p].free();
     mrcpp::mpi::allreduce_vector(pair_time, mrcpp::mpi::comm_wrk); // collective
     {
         // the per-rank sums of all ranks follow from the pair times and the (known) round-robin assignment
@@ -304,28 +277,6 @@ void update_two_body_distributed(double prec,
     IntVector skipped = IntVector::Constant(1, num_skipped);
     mrcpp::mpi::allreduce_vector(skipped, mrcpp::mpi::comm_wrk); // collective
     if (me == 0) MSG_INFO("Skipped " << skipped(0) << " orbital pairs");
-}
-
-} // namespace
-
-void update_two_body(double prec,
-                     double threshold,
-                     bool real_orbitals,
-                     OrbitalVector &orbitals,
-                     const ComplexMatrix &one_rdm,
-                     const ComplexMatrix &lag_coeff,
-                     const ComplexTensorR4 &U_dE2,
-                     OrbitalVector &new_Phi,
-                     int block_size) {
-    // Computing total density to use for screening potential computations (collective)
-    Density rho;
-    density::compute(prec, rho, orbitals, DensityType::Total);
-
-    // wrk_size == 1 also covers np=2 (1 worker + 1 bank): no distribution, no bank accounts
-    if (mrcpp::mpi::wrk_size > 1)
-        update_two_body_distributed(prec, threshold, real_orbitals, block_size, orbitals, one_rdm, lag_coeff, U_dE2, rho, new_Phi);
-    else
-        update_two_body_serial(prec, threshold, real_orbitals, orbitals, one_rdm, lag_coeff, U_dE2, rho, new_Phi);
 }
 
 } // namespace lagrangian
