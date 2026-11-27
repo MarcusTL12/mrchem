@@ -303,7 +303,7 @@ void LagrangianSolver::orbital_update_one_body(FockBuilder &F, ChemTensorSolver 
 }
 
 void LagrangianSolver::orbital_update_two_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi) {
-    lagrangian::update_two_body(this->prec, this->threshold, this->real_orbitals, *this->orbitals, *S.get_one_rdm(), *S.get_U_dE2(), new_Phi, this->update_block_size);
+    lagrangian::update_two_body(this->prec, this->threshold, this->real_orbitals, *this->orbitals, *S.get_one_rdm(), *S.get_U_dE2(), new_Phi);
 }
 
 /** @brief Pretty printing of orbitals with energies and occupancies
