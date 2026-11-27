@@ -1098,6 +1098,14 @@ sections:
           - 0.0 <= value < 1.0
         docstring: |
           A new order is only accepted if its cost is lower than the cost of the current order by this fraction.
+      - name: dmrg_threads
+        type: int
+        default: 0
+        predicates:
+          - value >= 0
+        docstring: |
+          MPI only: number of OpenMP threads of the master in the DMRG, while the other workers wait. 0 keeps the number of
+          threads of the calculation (no thread boost).
       - name: prec
         type: float
         default: user['world_prec']

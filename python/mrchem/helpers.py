@@ -351,6 +351,7 @@ def write_external_solver(user_dict):
         "site_order_source": ext_dict["site_order_source"].lower(),
         "reorder_every_iter": ext_dict["reorder_every_iter"],
         "reorder_thrs": ext_dict["reorder_thrs"],
+        "dmrg_threads": ext_dict["dmrg_threads"],
         "prec": ext_dict["prec"],
     }
 

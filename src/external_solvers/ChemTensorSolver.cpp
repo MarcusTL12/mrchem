@@ -36,7 +36,6 @@ extern "C" {
 #include "rng.h"
 }
 
-#include <cstdlib>
 #include <limits>
 #include <random>
 #include <sstream>
@@ -65,6 +64,7 @@ ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &n
     if (this->site_order != "none" and this->site_order != "fiedler") MSG_ABORT("Unknown site_order: " << this->site_order);
     this->reorder_every_iter = dict_chemtensor["reorder_every_iter"];
     this->reorder_thrs = dict_chemtensor["reorder_thrs"];
+    this->dmrg_threads = dict_chemtensor["dmrg_threads"];
 
     // ChemTensor logs to stdout from C: only the grand master should print
     ct_verbosity = mrcpp::mpi::grand_master() ? CT_VERBOSITY_TIMING : CT_VERBOSITY_NONE;
@@ -164,14 +164,12 @@ void ChemTensorSolver::set_integrals(OrbitalVector &Phi) {
 }
 
 // Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use), and the master borrows
-// the threads of the workers on its node (env MRCHEM_DMRG_THREADS > 0 sets the count directly). The thread count is
+// the threads of the workers on its node, when the input asks for it (dmrg_threads > 0). The thread count is
 // restored before any collective.
 void ChemTensorSolver::solve() {
     if (mrcpp::mpi::wrk_rank == 0) {
         const int nt = mrcpp_get_num_threads();
-        const char *env = std::getenv("MRCHEM_DMRG_THREADS"); // optional override of the thread boost
-        const int requested = (env != nullptr) ? std::atoi(env) : 0;
-        const int nt_dmrg = mpi_utils::boost_threads(nt, mrcpp::mpi::share_size, requested);
+        const int nt_dmrg = (this->dmrg_threads > 0) ? this->dmrg_threads : nt;
         if (nt_dmrg != nt) {
             println(2, "DMRG threads: " << nt_dmrg << " (thread boost from " << nt << ")");
             mrcpp::set_max_threads(nt_dmrg);

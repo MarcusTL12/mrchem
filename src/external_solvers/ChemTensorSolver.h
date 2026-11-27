@@ -94,6 +94,7 @@ private:
     std::string site_order{"none"}; ///< order of the orbitals in the chain: none (input order) or fiedler
     bool reorder_every_iter{false}; ///< try to reorder at every cycle (otherwise only at the first one)
     double reorder_thrs{0.1};       ///< relative cost decrease needed to accept a new order
+    int dmrg_threads{0};            ///< OpenMP threads of the master in the DMRG (0: as in the rest of the calculation)
     IntVector perm{};               ///< perm[s] is the orbital at site s
     bool perm_changed{false};       ///< the order changed in the last call of set_integrals
     double perm_cost{0.0};          ///< Fiedler cost of the current order

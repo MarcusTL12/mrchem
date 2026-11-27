@@ -111,14 +111,6 @@ TEST_CASE("mpi_utils::bcast and allreduce_or", "[mpi_bcast]") {
         mpi_utils::bcast(i);
         REQUIRE(i == 7);
     }
-    SECTION("boost_threads") {
-        REQUIRE(mpi_utils::boost_threads(16, 16) == 256); // the threads of all workers on the node
-        REQUIRE(mpi_utils::boost_threads(4, 1) == 4);     // alone on the node: no boost
-        REQUIRE(mpi_utils::boost_threads(2, 3) == 6);
-        REQUIRE(mpi_utils::boost_threads(3, 0) == 3);         // share_size 0 treated as 1
-        REQUIRE(mpi_utils::boost_threads(16, 16, 64) == 64);  // explicit request wins
-        REQUIRE(mpi_utils::boost_threads(16, 16, -1) == 256); // invalid request: automatic
-    }
     SECTION("allreduce_or") {
         const bool only_last = (mrcpp::mpi::wrk_rank == mrcpp::mpi::wrk_size - 1);
         REQUIRE(mpi_utils::allreduce_or(only_last));

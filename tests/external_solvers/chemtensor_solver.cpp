@@ -120,6 +120,7 @@ json make_dict(const std::string &order, int vdim, bool every = false, double th
             {"site_order", order},
             {"reorder_every_iter", every},
             {"reorder_thrs", thrs},
+            {"dmrg_threads", 0},
             {"mps_seed", 42}};
 }
 

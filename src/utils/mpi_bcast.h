@@ -71,13 +71,5 @@ bool allreduce_or(bool x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
  */
 void sleepy_barrier(MPI_Comm comm = mrcpp::mpi::comm_wrk);
 
-/** @brief Number of OpenMP threads for a master-only region (thread boost).
- *
- * requested > 0 (env MRCHEM_DMRG_THREADS) is used as given. Otherwise the master takes the threads of the
- * workers that share its node and wait in sleepy_barrier(): n_threads * share_size. No hardware guess, so the
- * node never runs more threads than the workers used before. Not collective (a pure function).
- */
-int boost_threads(int n_threads, int share_size, int requested = 0);
-
 } // namespace mpi_utils
 } // namespace mrchem

@@ -731,6 +731,10 @@ def stencil() -> JSONDict:
                                             'predicates': [   '0.0 <= value < '
                                                               '1.0'],
                                             'type': 'float'},
+                                        {   'default': 0,
+                                            'name': 'dmrg_threads',
+                                            'predicates': ['value >= 0'],
+                                            'type': 'int'},
                                         {   'default': "user['world_prec']",
                                             'name': 'prec',
                                             'predicates': [   '1.0e-10 < value '

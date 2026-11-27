@@ -1141,6 +1141,15 @@ User input reference
     **Predicates**
       - ``0.0 <= value < 1.0``
   
+   :dmrg_threads: MPI only: number of OpenMP threads of the master in the DMRG, while the other workers wait. 0 keeps the number of threads of the calculation (no thread boost). 
+  
+    **Type** ``int``
+  
+    **Default** ``0``
+  
+    **Predicates**
+      - ``value >= 0``
+  
    :prec: Precision parameter used to compute the one- and two-body integrals passed to the external solver. 
   
     **Type** ``float``
