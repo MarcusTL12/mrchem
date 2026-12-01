@@ -170,6 +170,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
     if (plevel < 1) printConvergenceHeader("Total energy"); // live convergence rows at print level 0
     bool converged = false;
     json_out["cycles"] = {};
+    int complex_cycle = -1; // cycle in which the real orbitals were replaced by complex ones
     for (int nIter = 0; nIter < this->maxIter; nIter++) {
         json json_cycle;
         std::stringstream o_header;
@@ -181,7 +182,11 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         Timer t_int;
         S.set_integrals(*this->orbitals);
         // the external solver switches to the complex mode if the integrals are complex
-        if (this->real_orbitals and not S.is_real()) set_complex_orbitals(S);
+        if (this->real_orbitals and not S.is_real()) {
+            set_complex_orbitals(S);
+            complex_cycle = nIter;
+            println(1, " The integrals are complex: switched to complex orbitals in cycle " << nIter);
+        }
         t_int.stop();
         Timer t_dmrg;
         S.solve(); // DMRG on the master; all workers continue with the master's energy and site order
@@ -201,6 +206,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         }
 
         json_cycle["energy_total"] = S.get_energy();
+        json_cycle["energy_terms"] = {{"E_el", S.get_electronic_energy()}, {"E_nuc", S.get_nuclear_energy()}, {"E_tot", S.get_energy()}};
+        json_cycle["mo_residual"] = nIter > 0 ? json(this->error.back()) : json(nullptr); // norm of the update that gave these orbitals
         json_cycle["energy_update"] = err_p;
         json_cycle["site_order"] = std::vector<int>(S.get_site_order().data(), S.get_site_order().data() + S.get_site_order().size());
         json_cycle["site_order_cost"] = S.get_site_order_cost();
@@ -276,6 +283,11 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
     printConvergence(converged, "Total energy");
     reset();
 
+    json_out["external_solver"] = {{"mps_seed", S.get_mps_seed()},
+                                   {"active_orbitals", this->orbitals->size()},
+                                   {"electrons", S.get_n_electrons()},
+                                   {"multiplicity", S.get_multiplicity()},
+                                   {"complex_switch_cycle", complex_cycle >= 0 ? json(complex_cycle) : json(nullptr)}};
     json_out["wall_time"] = t_tot.elapsed();
     json_out["converged"] = converged;
     return json_out;

@@ -60,6 +60,7 @@ public:
     bool site_order_changed() const { return this->perm_changed; }
 
     /** @brief Electronic energy of the last DMRG (the sweep energy, without E_nn) */
+    int get_mps_seed() const { return this->mps_seed; }
     double get_electronic_energy() const { return this->energy_electronic; }
     int get_n_electrons() const { return this->Ne; }
     int get_multiplicity() const { return this->multiplicity; }
