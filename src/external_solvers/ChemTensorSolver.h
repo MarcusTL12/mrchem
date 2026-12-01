@@ -59,6 +59,11 @@ public:
     double get_site_order_cost() const { return this->perm_cost; }
     bool site_order_changed() const { return this->perm_changed; }
 
+    int get_n_electrons() const { return this->Ne; }
+    int get_multiplicity() const { return this->multiplicity; }
+    /** @brief Print the external solver and DMRG settings (the part of the Lagrangian parameter block below "External solver") */
+    void printParameters() const;
+
     const int* get_bond_dimensions() const { return this->bond_dimensions.data(); }
     // const double* get_en_sweeps() const { return this->en_sweeps.data(); }
 
@@ -90,6 +95,8 @@ private:
     bool energy_correction = true;
     bool start_from_previous_mps;
     int mps_seed{};
+    int Ne{};           ///< total number of electrons
+    int multiplicity{}; ///< spin multiplicity
 
     std::string site_order{"none"}; ///< order of the orbitals in the chain: none (input order) or fiedler
     bool reorder_every_iter{false}; ///< try to reorder at every cycle (otherwise only at the first one)
@@ -107,8 +114,6 @@ private:
     void update_site_order();
     void set_dense_tensors();
     void calculate_rdms() override;
-
-    
 };
 
 } // namespace mrchem

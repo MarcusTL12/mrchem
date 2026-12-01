@@ -93,6 +93,36 @@ void LagrangianSolver::set_complex_orbitals(ChemTensorSolver &S) {
     S.set_real(false);
 }
 
+/** @brief Print the parameter block of the calculation (print level 0) */
+void LagrangianSolver::printParameters(const ChemTensorSolver &S) const {
+    std::stringstream o_iter, o_kain, o_thrs, o_prec;
+    if (this->maxIter > 0)
+        o_iter << this->maxIter;
+    else
+        o_iter << "Off";
+    if (this->history > 0)
+        o_kain << this->history;
+    else
+        o_kain << "Off";
+    o_thrs << std::setprecision(5) << std::scientific << this->propThrs;
+    o_prec << std::setprecision(5) << std::scientific << this->prec;
+
+    mrcpp::print::separator(0, '~');
+    print_utils::text(0, "Calculation        ", "Lagrangian (DMRG-CASSCF) orbital optimization");
+    print_utils::text(0, "Active orbitals    ", std::to_string(this->orbitals->size()));
+    print_utils::text(0, "Electrons          ", std::to_string(S.get_n_electrons()));
+    print_utils::text(0, "Multiplicity       ", std::to_string(S.get_multiplicity()));
+    print_utils::text(0, "Orbitals           ", this->real_orbitals ? "Real" : "Complex");
+    print_utils::text(0, "Max iterations     ", o_iter.str());
+    print_utils::text(0, "Energy threshold   ", o_thrs.str());
+    print_utils::text(0, "Orbital threshold  ", "Off (residual not used)");
+    print_utils::text(0, "KAIN solver        ", o_kain.str());
+    print_utils::text(0, "Localization       ", this->localize ? "Start and first two cycles" : "Off");
+    print_utils::text(0, "Precision          ", o_prec.str());
+    S.printParameters();
+    mrcpp::print::separator(0, '~', 2);
+}
+
 /** @brief Run Lagrangian orbital optimization
  *
  * @param mol: Molecule to optimize
@@ -104,12 +134,8 @@ void LagrangianSolver::set_complex_orbitals(ChemTensorSolver &S) {
  * condition of the orbitals. The driver is used to compute the 1-2RDMs.
  */
 json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver &S) {
-    // printParameters("Optimize ground state orbitals");
-
     Timer t_tot;
     json json_out;
-
-    // Nuclei nucs = mol.getNuclei();
 
     // initial orbitals
     set_orbitals(mol.getOrbitals());
@@ -122,7 +148,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
     this->real_orbitals = true;
     S.set_real(true);
     if (this->force_complex or any_complex) set_complex_orbitals(S);
-    print_utils::text(0, "Orbitals", this->real_orbitals ? "real" : "complex");
+    printParameters(S);
     DoubleVector errors = DoubleVector::Ones(orbitals->size());
 
     if (this->localize) {

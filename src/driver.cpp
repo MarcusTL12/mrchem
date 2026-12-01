@@ -1110,13 +1110,10 @@ json driver::rsp::run(const json &json_rsp, Molecule &mol) {
  * 
  */
 json driver::lag::run(const json &json_lag, Molecule &mol) {
-    print_utils::headline(0, "Computing Lagrangian SCF orbitals optimization");
+    print_utils::headline(0, "Computing Lagrangian (DMRG-CASSCF) orbital optimization");
     json json_out = {{"success", true}};
 
-    // TODO: check if lag_solver is in input json??
-    
     int norbs = json_lag["n_orbitals"];
-    println(0, "number of orbitals: " << norbs);
     if (norbs < 1) {
         MSG_ERROR("Invalid number of orbitals");
         json_out["success"] = false;
@@ -1173,7 +1170,6 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
 
     json_out["lag_solver"] = solver.optimize(mol, F, dmrg_solver);
     json_out["success"] = json_out["lag_solver"]["converged"];
-    println(0, "optimization: done");
 
     return json_out;
 }

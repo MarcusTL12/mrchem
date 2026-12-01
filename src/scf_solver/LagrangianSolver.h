@@ -79,16 +79,8 @@ protected:
     void orbital_update_one_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi);
     void orbital_update_two_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi);
 
+    void printParameters(const ChemTensorSolver &S) const;
     void printOrbitals(const DoubleVector &energies, const DoubleVector &occupancies, const DoubleVector &errors, OrbitalVector &Phi, bool print_head = true) const;
 };
 
 } // namespace mrchem
-
-/*  Open questions:
-    - Store orbitals separately or override the ones in molecule?
-    - save solver as a private element?
-    - store copy of integrals and rdms in new basis, or change the originals?
-    - with molecular orbitals does it make sense to diagonalize the 1rdm?
-    - change of basis is now split between External solver (integrals, rdms and lagrange multipliers) and LagrangianSolver (orbitals)
-
-*/

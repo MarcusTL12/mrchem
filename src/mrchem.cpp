@@ -69,10 +69,6 @@ int main(int argc, char **argv) {
     Timer timer;
     json json_out;
 
-    //std::cout << std:: endl << std::endl << "H E L L O W O R L D!!!" << std::endl << std::endl << std::endl;
-    //std::cout << lag_inp << std::endl;
-    //std::exit(0);
-
     if (geopt_inp["run"]) {
         json_out = optimize_positions(scf_inp, mol_inp, geopt_inp, json_inp["printer"]["file_name"]);
         mrcpp::mpi::barrier(mrcpp::mpi::comm_wrk);

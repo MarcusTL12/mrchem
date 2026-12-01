@@ -36,6 +36,7 @@ extern "C" {
 #include "rng.h"
 }
 
+#include <iomanip>
 #include <limits>
 #include <random>
 #include <sstream>
@@ -53,7 +54,8 @@ namespace mrchem {
 ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &nucs, int Ne, int spin, json dict_chemtensor)
         : ExternalSolver(F, nucs, dict_chemtensor["prec"]) {
     this->qnum_sector = encode_quantum_number_pair(Ne, spin);
-    println(0, "Initialized ChemTensorSolver with Ne = " << Ne << " and spin = " << spin);
+    this->Ne = Ne;
+    this->multiplicity = spin + 1;
 
     this->max_vdim = dict_chemtensor["max_vdim"];
     this->num_sweeps = dict_chemtensor["num_sweeps"];
@@ -77,8 +79,31 @@ ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &n
     }
     // every worker must use the master's seed (collective: all workers construct the solver)
     mpi_utils::bcast(seed);
-    println(0, "DMRG random seed: " << seed);
     this->mps_seed = seed;
+}
+
+void ChemTensorSolver::printParameters() const {
+    dmrg_twosite_options defaults;
+    dmrg_twosite_default_options(&defaults); // delta_en_tol is not an input keyword
+    std::stringstream o_order;
+    o_order << this->site_order;
+    if (this->site_order == "none")
+        o_order << " (input order)";
+    else
+        o_order << (this->reorder_every_iter ? " (reordered every cycle)" : " (first cycle only)");
+    std::stringstream o_split, o_tol;
+    o_split << std::setprecision(5) << std::scientific << this->tol_split;
+    o_tol << std::setprecision(5) << std::scientific << defaults.delta_en_tol;
+
+    print_utils::text(0, "External solver    ", "ChemTensor (two-site DMRG)");
+    print_utils::text(0, "Max bond dimension ", std::to_string(this->max_vdim));
+    print_utils::text(0, "Max sweeps         ", std::to_string(this->num_sweeps));
+    print_utils::text(0, "Lanczos iterations ", std::to_string(this->maxiter_lanczos));
+    print_utils::text(0, "Split tolerance    ", o_split.str());
+    print_utils::text(0, "Initial MPS seed   ", std::to_string(this->mps_seed));
+    print_utils::text(0, "Site order         ", o_order.str());
+    print_utils::text(0, "Start MPS          ", this->start_from_previous_mps ? "Previous cycle" : "Random every cycle");
+    print_utils::text(0, "DMRG energy tol.   ", o_tol.str());
 }
 
 ChemTensorSolver::~ChemTensorSolver() {
@@ -268,12 +293,6 @@ void ChemTensorSolver::optimize() {
         construct_random_mps(hamiltonian.a[0].dtype, hamiltonian.nsites, hamiltonian.d, hamiltonian.qsite, this->qnum_sector, this->max_vdim, &rng, this->psi);
         if (!mps_is_consistent(this->psi)) MSG_ABORT("internal MPS consistency check failed");
     }
-
-    // #ifdef _OPENMP
-    // printf("maximum number of OpenMP threads: %d\n", omp_get_max_threads());
-    // #else
-    // printf("OpenMP not available\n");
-    // #endif
 
     // run two-site DMRG
     // this->en_sweeps.assign(this->num_sweeps, 0.0);
