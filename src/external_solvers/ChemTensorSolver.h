@@ -59,6 +59,9 @@ public:
     double get_site_order_cost() const { return this->perm_cost; }
     bool site_order_changed() const { return this->perm_changed; }
 
+    /** @brief Electronic energy of the last DMRG (the sweep energy, without E_nn) */
+    double get_electronic_energy() const { return this->energy_electronic; }
+    double get_nuclear_energy() const { return this->E_nn; }
     int get_n_electrons() const { return this->Ne; }
     int get_multiplicity() const { return this->multiplicity; }
     /** @brief Print the external solver and DMRG settings (the part of the Lagrangian parameter block below "External solver") */
@@ -95,6 +98,7 @@ private:
     bool energy_correction = true;
     bool start_from_previous_mps;
     int mps_seed{};
+    double energy_electronic{}; ///< last sweep energy of the DMRG, without E_nn
     int Ne{};           ///< total number of electrons
     int multiplicity{}; ///< spin multiplicity
 

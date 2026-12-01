@@ -36,6 +36,7 @@ extern "C" {
 #include "rng.h"
 }
 
+#include <cmath>
 #include <iomanip>
 #include <limits>
 #include <random>
@@ -68,8 +69,10 @@ ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &n
     this->reorder_thrs = dict_chemtensor["reorder_thrs"];
     this->dmrg_threads = dict_chemtensor["dmrg_threads"];
 
-    // ChemTensor logs to stdout from C: only the grand master should print
-    ct_verbosity = mrcpp::mpi::grand_master() ? CT_VERBOSITY_TIMING : CT_VERBOSITY_NONE;
+    // ChemTensor logs to stdout from C: only the grand master prints, as much as the print level asks for
+    // (level 0: nothing, 1: summary of the DMRG, 2 and above: with timings)
+    const int plevel = mrcpp::Printer::getPrintLevel();
+    ct_verbosity = !mrcpp::mpi::grand_master() or plevel < 1 ? CT_VERBOSITY_NONE : (plevel == 1 ? CT_VERBOSITY_BASIC : CT_VERBOSITY_TIMING);
 
     // seed of the random initial MPS: if negative, draw a random one
     int seed = dict_chemtensor["mps_seed"];
@@ -306,11 +309,16 @@ void ChemTensorSolver::optimize() {
     dmrg_twosite_info info;
     if (dmrg_twosite(&hamiltonian, &options, this->psi, &info) < 0) MSG_ERROR("'dmrg_twosite' failed internally");
 
-    if (this->energy_correction) {
-        for (auto i = 0; i < info.num_sweeps; i++) info.en_sweeps[i] += this->E_nn;
-    }
+    // the sweep energies are electronic energies (without E_nn); the DMRG stops early if the relative change is below delta_en_tol
+    const int n_sweeps = info.num_sweeps;
+    this->energy_electronic = info.en_sweeps[n_sweeps - 1];
+    const double e_last = info.en_sweeps[n_sweeps - 1];
+    const double e_prev = n_sweeps > 1 ? info.en_sweeps[n_sweeps - 2] : 0.0;
+    const bool sweep_converged = n_sweeps > 1 and std::abs((e_last - e_prev) / e_prev) < options.delta_en_tol;
+    if (n_sweeps >= options.max_num_sweeps and not sweep_converged) println(0, " Warning: DMRG reached the sweep limit (" << n_sweeps << " sweeps); it may not be converged");
 
-    this->energy = info.en_sweeps[info.num_sweeps - 1];
+    this->energy = e_last + (this->energy_correction ? this->E_nn : 0.0);
+    delete_dmrg_twosite_info(&info);
 
     // calculate final bond dimensions
     this->bond_dimensions.assign(hamiltonian.nsites + 1, 0);
