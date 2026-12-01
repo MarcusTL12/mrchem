@@ -175,10 +175,14 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         Timer t_scf;
 
         // set integrals, run DMRG and calculate RDMS
+        Timer t_int;
         S.set_integrals(*this->orbitals);
         // the external solver switches to the complex mode if the integrals are complex
         if (this->real_orbitals and not S.is_real()) set_complex_orbitals(S);
+        t_int.stop();
+        Timer t_dmrg;
         S.solve(); // DMRG on the master; all workers continue with the master's energy and site order
+        t_dmrg.stop();
 
         // check if converged (before the update, so that orbitals and last energy match)
         // NOTE: no orbital threshold, convergence only on the energy
@@ -199,11 +203,21 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         json_cycle["site_order_cost"] = S.get_site_order_cost();
         auto pprec = Printer::getPrecision();
         if (plevel < 1) printConvergenceRow(nIter);
-        print_utils::scalar(1, "Total energy", S.get_energy(), "(au)", 2 * pprec);
-        print_utils::scalar(1, "Energy difference", err_p, "(au)", pprec, true);
+        if (plevel >= 1) {
+            mrcpp::print::header(1, "Lagrangian energy");
+            print_utils::scalar(1, "Electronic energy", S.get_electronic_energy(), "(au)", 2 * pprec);
+            print_utils::scalar(1, "Nuclear energy", S.get_nuclear_energy(), "(au)", 2 * pprec);
+            mrcpp::print::separator(1, '-');
+            print_utils::scalar(1, "Total energy", S.get_energy(), "(au)", 2 * pprec);
+            print_utils::scalar(1, "Energy update", err_p, "(au)", pprec, true);
+            mrcpp::print::separator(1, '=', 2);
+        }
 
         // update orbitals (not needed if converged or in the last iteration)
-        if (not converged and nIter < this->maxIter - 1) {
+        Timer t_upd(false);
+        const bool updated = not converged and nIter < this->maxIter - 1;
+        if (updated) {
+            t_upd.resume();
             errors = orbital_update(F, S, kain);
             make_uniform_type(*this->orbitals);
 
@@ -215,6 +229,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
             if (this->real_orbitals)
                 for (auto &phi : *this->orbitals)
                     if (phi.iscomplex()) MSG_ABORT("Complex orbital in the real mode");
+            t_upd.stop();
         }
 
         // the multipliers and the 1-RDM are null if no DMRG result is available (e.g. max_iter == 1)
@@ -223,6 +238,15 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         const DoubleVector zeros = DoubleVector::Zero(orbitals->size());
         printOrbitals(lag ? DoubleVector(lag->real().diagonal()) : zeros, rdm1 ? DoubleVector(rdm1->real().diagonal()) : zeros, errors, *this->orbitals);
 
+        // phases: integrals = set_integrals, DMRG = solve() including the barrier, update = orbital_update and Loewdin
+        if (plevel >= 2) {
+            mrcpp::print::header(2, "Cycle timings");
+            mrcpp::print::time(2, "Two-electron integrals", t_int);
+            mrcpp::print::time(2, "DMRG", t_dmrg);
+            if (updated) mrcpp::print::time(2, "Orbital update", t_upd);
+            mrcpp::print::separator(2, '=', 2);
+        }
+        printMemory();
         t_scf.stop();
         json_cycle["wall_time"] = t_scf.elapsed();
         mrcpp::print::footer(1, t_scf, 2, '#');

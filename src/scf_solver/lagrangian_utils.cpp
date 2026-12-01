@@ -25,6 +25,7 @@
 
 #include "lagrangian_utils.h"
 
+#include <iomanip>
 #include <limits>
 #include <memory>
 
@@ -36,6 +37,7 @@
 #include "qmfunctions/density_utils.h"
 #include "qmoperators/two_electron/two_electron_utils.h"
 #include "utils/mpi_bcast.h"
+#include "utils/print_utils.h"
 
 namespace mrchem {
 namespace lagrangian {
@@ -184,7 +186,6 @@ void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
 
     // 2. blocks of B targets (the same boundaries on all workers); one block for one worker
     const int B = (P == 1) ? L : (block_size > 0) ? std::min(block_size, L) : default_block_size(L, P);
-    println(3, "2e update: block size " << B << " (" << (L + B - 1) / B << " blocks)");
     std::unique_ptr<mrcpp::BankAccount> AccBank; // collective
     if (P > 1) AccBank = std::make_unique<mrcpp::BankAccount>();
     int num_skipped = 0;
@@ -253,17 +254,27 @@ void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
         DoubleVector t = DoubleVector::Zero(3 * P); // seconds per worker: potentials, products, reduction
         t.segment(3 * me, 3) << t_pot.elapsed(), t_prod.elapsed(), t_red.elapsed();
         mrcpp::mpi::allreduce_vector(t, mrcpp::mpi::comm_wrk); // collective
-        const char *name[3] = {"potentials", "products", "reduction"};
-        for (int i = 0; i < 3; i++) {
-            DoubleVector ti(P);
-            for (int r = 0; r < P; r++) ti(r) = t(3 * r + i);
-            println(3,
-                    "2e update " << name[i] << ": " << ip << " pairs on " << P << " workers, time per worker min/mean/max = " << ti.minCoeff() << " / " << ti.mean() << " / " << ti.maxCoeff() << " s");
+        const char *name[3] = {"Potentials", "Products", "Reduction"};
+        if (mrcpp::Printer::getPrintLevel() >= 3) {
+            mrcpp::print::header(3, "Two-electron orbital update");
+            print_utils::text(3, "Pairs / workers", std::to_string(ip) + " / " + std::to_string(P));
+            print_utils::text(3, "Block size / blocks", std::to_string(B) + " / " + std::to_string((L + B - 1) / B));
+            mrcpp::print::separator(3, '-');
+            println(3, " Time per worker (sec)           min          mean           max");
+            for (int i = 0; i < 3; i++) {
+                DoubleVector ti(P);
+                for (int r = 0; r < P; r++) ti(r) = t(3 * r + i);
+                std::stringstream o_row;
+                o_row << " " << std::left << std::setw(25) << name[i] << std::right << std::scientific << std::setprecision(3) << std::setw(14) << ti.minCoeff() << std::setw(14) << ti.mean()
+                      << std::setw(14) << ti.maxCoeff();
+                println(3, o_row.str());
+            }
+            mrcpp::print::separator(3, '=', 2);
         }
     }
     IntVector skipped = IntVector::Constant(1, num_skipped);
     mrcpp::mpi::allreduce_vector(skipped, mrcpp::mpi::comm_wrk); // collective
-    if (me == 0) MSG_INFO("Skipped " << skipped(0) << " orbital pairs");
+    if (me == 0 and skipped(0) > 0) println(2, " Skipped " << skipped(0) << " orbital pairs");
 }
 
 } // namespace lagrangian
