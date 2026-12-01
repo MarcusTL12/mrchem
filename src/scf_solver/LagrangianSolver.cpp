@@ -218,6 +218,19 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         const bool updated = not converged and nIter < this->maxIter - 1;
         if (updated) {
             t_upd.resume();
+            // Lagrange multipliers, natural orbitals and Helmholtz coefficients on the master, broadcast to all workers
+            S.prepare_orbital_update();
+        }
+
+        // table of the working orbitals (the update below changes them); the master holds all the data
+        if (plevel >= 2 and mrcpp::mpi::wrk_rank == 0) {
+            const auto rdm1 = S.get_one_rdm(); // null if no DMRG result is available (max_iter == 1)
+            const DoubleVector occupations = updated ? S.get_occupation_diagonal() : (rdm1 ? DoubleVector(rdm1->real().diagonal()) : DoubleVector());
+            // the last cycle has no update: its orbitals have no multipliers; cycle 0 has no residuals
+            printOrbitals(updated ? S.get_lagrange_multiplier_diagonal() : DoubleVector(), occupations, nIter > 0 ? errors : DoubleVector(), *this->orbitals);
+        }
+
+        if (updated) {
             errors = orbital_update(F, S, kain);
             make_uniform_type(*this->orbitals);
 
@@ -232,16 +245,10 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
             t_upd.stop();
         }
 
-        // the multipliers and the 1-RDM are null if no DMRG result is available (e.g. max_iter == 1)
-        const auto lag = S.get_lagrange_multipliers();
-        const auto rdm1 = S.get_one_rdm();
-        const DoubleVector zeros = DoubleVector::Zero(orbitals->size());
-        printOrbitals(lag ? DoubleVector(lag->real().diagonal()) : zeros, rdm1 ? DoubleVector(rdm1->real().diagonal()) : zeros, errors, *this->orbitals);
-
         // phases: integrals = set_integrals, DMRG = solve() including the barrier, update = orbital_update and Loewdin
         if (plevel >= 2) {
             mrcpp::print::header(2, "Cycle timings");
-            mrcpp::print::time(2, "Two-electron integrals", t_int);
+            mrcpp::print::time(2, "Integrals", t_int);
             mrcpp::print::time(2, "DMRG", t_dmrg);
             if (updated) mrcpp::print::time(2, "Orbital update", t_upd);
             mrcpp::print::separator(2, '=', 2);
@@ -277,9 +284,8 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ChemTensorSolver &
 
     const int L = this->orbitals->size();
 
-    // on the master: Lagrange multipliers (old basis), diagonalization of the 1-RDM (new basis for the one-body
-    // integrals, multipliers and orbitals), Helmholtz coefficients and U_dE2; then broadcast to all workers
-    S.prepare_orbital_update();
+    // S.prepare_orbital_update() was called by the caller: Lagrange multipliers (old basis), diagonalization of the 1-RDM
+    // (new basis for the one-body integrals, multipliers and orbitals), Helmholtz coefficients and U_dE2 (master only)
     std::shared_ptr<ComplexMatrix> basis_change = S.get_basis_change();
     std::shared_ptr<DoubleVector> ptr_helm_coeff = S.get_helmholtz_coefficients();
     // as in python: positive coefficients (mu imaginary) are not allowed. The check is done here,
@@ -353,45 +359,50 @@ void LagrangianSolver::orbital_update_two_body(FockBuilder &F, ChemTensorSolver 
     lagrangian::update_two_body(this->prec, this->threshold, this->real_orbitals, *this->orbitals, *S.get_one_rdm(), *S.get_U_dE2(), new_Phi);
 }
 
-/** @brief Pretty printing of orbitals with energies and occupancies
+/** @brief Table of the working orbitals (print level 2)
  *
- * @param epsilon: orbital energies
- * @param Phi: orbital vector
+ * @param multipliers: diagonal of the Lagrange multipliers (real part; in the complex mode it is complex away from convergence)
+ * @param occupations: diagonal of the 1-RDM in the working basis
+ * @param residuals: norms of the last orbital update (which produced these orbitals)
+ * @param Phi: the working orbitals
+ *
+ * Quantities that are not available (empty vectors) are printed as "-". Called on the master only.
  */
-void LagrangianSolver::printOrbitals(const DoubleVector &energies, const DoubleVector &occupancies, const DoubleVector &errors, OrbitalVector &Phi, bool print_head) const {
-    int pprec = Printer::getPrecision();
-    int w0 = (Printer::getWidth() - 1);
-    int w1 = 5;
-    int w2 = 7;
-    int w3 = 19;
-    int w4 = 19;
-    int w5 = 17;
-    int w6 = w0 - w1 - w2 - w3 - w4 - w5;
+void LagrangianSolver::printOrbitals(const DoubleVector &multipliers, const DoubleVector &occupations, const DoubleVector &residuals, OrbitalVector &Phi) const {
+    // a vector of the wrong size (empty) means the quantity is not available and is printed as "-"
+    const auto has = [&Phi](const DoubleVector &v) { return v.size() == static_cast<Eigen::Index>(Phi.size()); };
+    const int pprec = Printer::getPrecision();
+    const int w0 = Printer::getWidth() - 1;
+    const int w1 = 5;
+    const int w2 = 8;
+    const int w3 = 20;
+    const int w4 = 20;
+    const int w5 = w0 - w1 - w2 - w3 - w4;
 
     std::stringstream o_head;
-    o_head << std::setw(w1) << "n";
-    o_head << std::setw(w2) << "Nodes";
-    o_head << std::setw(w3) << "Energy";
-    o_head << std::setw(w4) << "Occupancy";
-    o_head << std::setw(w5) << "Residual";
-    o_head << std::setw(w6) << "Done";
-
-    if (print_head) mrcpp::print::separator(2, '=');
-    if (print_head) println(2, o_head.str());
+    o_head << std::setw(w1) << "n" << std::setw(w2) << "Nodes" << std::setw(w3) << "Lagrange multiplier" << std::setw(w4) << "Occupation" << std::setw(w5) << "Residual";
+    mrcpp::print::separator(2, '=');
+    println(2, o_head.str());
     mrcpp::print::separator(2, '-');
-
     for (size_t i = 0; i < Phi.size(); i++) {
-        bool conv_i = (errors(i) < this->orbThrs) or (this->orbThrs < 0.0);
         std::stringstream o_row;
-        o_row << std::setw(w1) << i;
-        o_row << std::setw(w2) << Phi[i].getNNodes();
-        o_row << std::setw(w3) << std::setprecision(2 * pprec) << std::fixed << energies(i) * 0.5;
-        o_row << std::setw(w4) << std::setprecision(2 * pprec) << std::fixed << occupancies(i);
-        o_row << std::setw(w5) << std::setprecision(pprec) << std::scientific << errors(i);
-        o_row << std::setw(w6) << conv_i;
+        o_row << std::setw(w1) << i << std::setw(w2) << Phi[i].getNNodes();
+        if (has(multipliers))
+            o_row << std::setw(w3) << std::setprecision(2 * pprec) << std::fixed << multipliers(i);
+        else
+            o_row << std::setw(w3) << "-";
+        if (has(occupations))
+            o_row << std::setw(w4) << std::setprecision(2 * pprec) << std::fixed << occupations(i);
+        else
+            o_row << std::setw(w4) << "-";
+        if (has(residuals))
+            o_row << std::setw(w5) << std::setprecision(pprec) << std::scientific << residuals(i);
+        else
+            o_row << std::setw(w5) << "-";
         println(2, o_row.str());
         if (Phi[i].hasReal()) println(5, Phi[i].real());
     }
+    mrcpp::print::separator(2, '=', 2);
 }
 
 } // namespace mrchem

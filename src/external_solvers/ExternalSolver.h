@@ -59,6 +59,10 @@ public:
     std::shared_ptr<ComplexMatrix> get_lagrange_multipliers() { return this->lag_coeff; }
     std::shared_ptr<DoubleVector> get_helmholtz_coefficients() { return this->helm_coeff; }
 
+    /** @brief Real parts of the diagonals of the Lagrange multipliers and the 1-RDM in the working orbital basis (before
+     * the 1-RDM is diagonalized), saved by prepare_orbital_update() on the master for the output; empty on the other workers */
+    const DoubleVector &get_lagrange_multiplier_diagonal() const { return this->lag_diag; }
+    const DoubleVector &get_occupation_diagonal() const { return this->rdm_diag; }
 
     virtual void optimize() = 0;
 
@@ -89,6 +93,8 @@ protected:
     std::shared_ptr<ComplexMatrix> lag_coeff{};
     std::shared_ptr<DoubleVector> helm_coeff{};
     std::shared_ptr<ComplexMatrix> basis_change{};
+    DoubleVector lag_diag{};                  ///< real part of diag(lag_coeff) in the working basis, for the output
+    DoubleVector rdm_diag{};                  ///< real part of diag(one_rdm) in the working basis, for the output
     std::shared_ptr<ComplexTensorR4> U_dE2{}; ///< basis_change * two_rdm, computed once per orbital update
 
     void set_one_body_integrals(OrbitalVector &Phi, MomentumOperator &P, NuclearOperator &V);

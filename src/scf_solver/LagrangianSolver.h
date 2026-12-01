@@ -80,7 +80,7 @@ protected:
     void orbital_update_two_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi);
 
     void printParameters(const ChemTensorSolver &S) const;
-    void printOrbitals(const DoubleVector &energies, const DoubleVector &occupancies, const DoubleVector &errors, OrbitalVector &Phi, bool print_head = true) const;
+    void printOrbitals(const DoubleVector &multipliers, const DoubleVector &occupations, const DoubleVector &residuals, OrbitalVector &Phi) const;
 };
 
 } // namespace mrchem

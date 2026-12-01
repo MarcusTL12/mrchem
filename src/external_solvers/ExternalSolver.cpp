@@ -106,6 +106,9 @@ void ExternalSolver::set_two_body_integrals(OrbitalVector &Phi) {
 void ExternalSolver::prepare_orbital_update() {
     if (mrcpp::mpi::wrk_rank == 0) {
         calculate_lagrange_multipliers();
+        // output only: the diagonals in the working basis (diagonalize_1rdm overwrites both matrices with the natural basis)
+        this->lag_diag = this->lag_coeff->real().diagonal();
+        this->rdm_diag = this->one_rdm->real().diagonal();
         diagonalize_1rdm();
         calculate_helmholtz_coefficients();
     } else {

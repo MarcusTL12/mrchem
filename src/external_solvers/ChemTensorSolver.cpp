@@ -207,6 +207,7 @@ void ChemTensorSolver::solve() {
     }
     mpi_utils::sleepy_barrier();
     mpi_utils::bcast(this->energy);
+    mpi_utils::bcast(this->energy_electronic);
     mpi_utils::bcast(this->perm_changed);
     mpi_utils::bcast(this->perm);
     mpi_utils::bcast(this->perm_cost);
@@ -306,15 +307,15 @@ void ChemTensorSolver::optimize() {
     options.maxiter_lanczos = this->maxiter_lanczos;
     options.tol_split = this->tol_split;
     options.max_vdim = this->max_vdim;
-    dmrg_twosite_info info;
-    if (dmrg_twosite(&hamiltonian, &options, this->psi, &info) < 0) MSG_ERROR("'dmrg_twosite' failed internally");
+    dmrg_twosite_info info{};
+    if (dmrg_twosite(&hamiltonian, &options, this->psi, &info) < 0) MSG_ABORT("'dmrg_twosite' failed internally");
 
     // the sweep energies are electronic energies (without E_nn); the DMRG stops early if the relative change is below delta_en_tol
     const int n_sweeps = info.num_sweeps;
     this->energy_electronic = info.en_sweeps[n_sweeps - 1];
     const double e_last = info.en_sweeps[n_sweeps - 1];
     const double e_prev = n_sweeps > 1 ? info.en_sweeps[n_sweeps - 2] : 0.0;
-    const bool sweep_converged = n_sweeps > 1 and std::abs((e_last - e_prev) / e_prev) < options.delta_en_tol;
+    const bool sweep_converged = n_sweeps > 1 and std::abs(e_last - e_prev) / std::max(std::abs(e_last), 1.0) < options.delta_en_tol;
     if (n_sweeps >= options.max_num_sweeps and not sweep_converged) println(0, " Warning: DMRG reached the sweep limit (" << n_sweeps << " sweeps); it may not be converged");
 
     this->energy = e_last + (this->energy_correction ? this->E_nn : 0.0);
