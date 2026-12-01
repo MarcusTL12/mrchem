@@ -61,7 +61,6 @@ public:
 
     /** @brief Electronic energy of the last DMRG (the sweep energy, without E_nn) */
     double get_electronic_energy() const { return this->energy_electronic; }
-    double get_nuclear_energy() const { return this->E_nn; }
     int get_n_electrons() const { return this->Ne; }
     int get_multiplicity() const { return this->multiplicity; }
     /** @brief Print the external solver and DMRG settings (the part of the Lagrangian parameter block below "External solver") */

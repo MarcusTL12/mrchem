@@ -93,7 +93,7 @@ void ChemTensorSolver::printParameters() const {
     if (this->site_order == "none")
         o_order << " (input order)";
     else
-        o_order << (this->reorder_every_iter ? " (reordered every cycle)" : " (first cycle only)");
+        o_order << (this->reorder_every_iter ? " (checked every cycle)" : " (first cycle only)");
     std::stringstream o_split, o_tol;
     o_split << std::setprecision(5) << std::scientific << this->tol_split;
     o_tol << std::setprecision(5) << std::scientific << defaults.delta_en_tol;

@@ -104,7 +104,10 @@ void LagrangianSolver::printParameters(const ChemTensorSolver &S) const {
         o_kain << this->history;
     else
         o_kain << "Off";
-    o_thrs << std::setprecision(5) << std::scientific << this->propThrs;
+    if (this->propThrs > 0)
+        o_thrs << std::setprecision(5) << std::scientific << this->propThrs;
+    else
+        o_thrs << "Off";
     o_prec << std::setprecision(5) << std::scientific << this->prec;
 
     mrcpp::print::separator(0, '~');

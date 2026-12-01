@@ -82,8 +82,9 @@ int main(int argc, char **argv) {
         json_out["schema_name"] = "mrchem_output";
         json_out["schema_version"] = 1;
         // Computed values
+        json_out["properties"] = lag_out["properties"];
+        lag_out.erase("properties");
         json_out["lag_calculation"] = lag_out;
-        json_out["properties"] = driver::print_properties(mol);
         // Global success field: true if the Lagrangian optimization succeeded
         json_out["success"] = lag_out["success"];
     

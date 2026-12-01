@@ -1102,6 +1102,64 @@ json driver::rsp::run(const json &json_rsp, Molecule &mol) {
     return json_out;
 }
 
+namespace {
+/** @brief Final output of the Lagrangian calculation: geometry, energies, natural occupations, bond dimension
+ *
+ * Returns the "properties" JSON record (the molecule record without the SCF energy and orbital energies, which are not
+ * computed here, plus the Lagrangian energy and the natural occupations). The occupations are the eigenvalues of the
+ * final 1-RDM, computed on a copy on the master (no collectives).
+ */
+json print_lagrangian_results(const Molecule &mol, ChemTensorSolver &S) {
+    print_utils::headline(0, "Printing Lagrangian Results");
+    mol.printGeometry();
+
+    const double E_el = S.get_electronic_energy();
+    const double E_nuc = S.get_nuclear_energy();
+    const double E_tot = S.get_energy();
+    const int pprec = mrcpp::Printer::getPrecision();
+    mrcpp::print::header(0, "Lagrangian energy (final)");
+    print_utils::scalar(0, "Electronic energy", E_el, "(au)", 2 * pprec);
+    print_utils::scalar(0, "Nuclear energy", E_nuc, "(au)", 2 * pprec);
+    mrcpp::print::separator(0, '-');
+    print_utils::scalar(0, "Lagrangian total energy", E_tot, "(au)", 2 * pprec);
+    mrcpp::print::separator(0, '=', 2);
+
+    std::vector<double> occupations;
+    int max_bond = 0;
+    if (mrcpp::mpi::wrk_rank == 0 and S.get_one_rdm()) {
+        Eigen::SelfAdjointEigenSolver<ComplexMatrix> es(*S.get_one_rdm(), Eigen::EigenvaluesOnly);
+        for (int i = es.eigenvalues().size() - 1; i >= 0; i--) occupations.push_back(es.eigenvalues()(i)); // descending
+        for (int l = 0; l <= static_cast<int>(S.get_site_order().size()); l++) max_bond = std::max(max_bond, S.get_bond_dimensions()[l]);
+    }
+    if (not occupations.empty()) {
+        const int w0 = mrcpp::Printer::getWidth() - 1;
+        mrcpp::print::header(0, "Natural occupations (final)");
+        std::stringstream o_head;
+        o_head << std::setw(5) << "n" << std::setw(w0 - 5) << "Occupation";
+        println(0, o_head.str());
+        mrcpp::print::separator(0, '-');
+        double sum = 0.0;
+        for (std::size_t i = 0; i < occupations.size(); i++) {
+            std::stringstream o_row;
+            o_row << std::setw(5) << i << std::setw(w0 - 5) << std::setprecision(2 * pprec) << std::fixed << occupations[i];
+            println(0, o_row.str());
+            sum += occupations[i];
+        }
+        mrcpp::print::separator(0, '-');
+        print_utils::scalar(0, "Sum of occupations", sum, "", 2 * pprec);
+        print_utils::text(0, "Bond dimension reached", std::to_string(max_bond), true);
+        mrcpp::print::separator(0, '=', 2);
+    }
+
+    json json_props = mol.json();
+    json_props.erase("scf_energy");
+    json_props.erase("orbital_energies");
+    json_props.erase("orbital_positions");
+    json_props["lagrangian_energy"] = {{"E_el", E_el}, {"E_nuc", E_nuc}, {"E_tot", E_tot}};
+    json_props["natural_occupations"] = occupations;
+    return json_props;
+}
+} // namespace
 
 /** @brief Run Lagrangian SCF calculation
  *
@@ -1170,6 +1228,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
 
     json_out["lag_solver"] = solver.optimize(mol, F, dmrg_solver);
     json_out["success"] = json_out["lag_solver"]["converged"];
+    json_out["properties"] = print_lagrangian_results(mol, dmrg_solver);
 
     return json_out;
 }

@@ -44,6 +44,7 @@ public:
     virtual ~ExternalSolver() = default;
 
     double get_energy() { return this->energy; }
+    double get_nuclear_energy() const { return this->E_nn; }
     // void set_precision(double p){this->prec=p;}
     bool is_real() const { return this->real; }
     void set_real(bool real) { this->real = real; }
