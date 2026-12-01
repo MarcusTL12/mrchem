@@ -237,8 +237,14 @@
         "converged": false,
         "cycles": [
           {
-            "energy_total": -1.149523639748745,
-            "energy_update": -1.149523639748745,
+            "energy_terms": {
+              "E_el": -1.8636629256910329,
+              "E_nuc": 0.7141392859422859,
+              "E_tot": -1.149523639748747
+            },
+            "energy_total": -1.149523639748747,
+            "energy_update": -1.149523639748747,
+            "mo_residual": null,
             "site_order": [
               0,
               1,
@@ -246,11 +252,17 @@
               3
             ],
             "site_order_cost": 0.0,
-            "wall_time": 8.647460781
+            "wall_time": 12.48403178
           },
           {
-            "energy_total": -1.1592193490823792,
-            "energy_update": -0.009695709333634284,
+            "energy_terms": {
+              "E_el": -1.8733586350246645,
+              "E_nuc": 0.7141392859422859,
+              "E_tot": -1.1592193490823786
+            },
+            "energy_total": -1.1592193490823786,
+            "energy_update": -0.009695709333631619,
+            "mo_residual": 0.7868486352862732,
             "site_order": [
               0,
               1,
@@ -258,11 +270,17 @@
               3
             ],
             "site_order_cost": 0.0,
-            "wall_time": 10.142881132
+            "wall_time": 15.0127847
           },
           {
-            "energy_total": -1.1600365859775736,
-            "energy_update": -0.0008172368951944176,
+            "energy_terms": {
+              "E_el": -1.874175871919861,
+              "E_nuc": 0.7141392859422859,
+              "E_tot": -1.160036585977575
+            },
+            "energy_total": -1.160036585977575,
+            "energy_update": -0.000817236895196416,
+            "mo_residual": 0.22822214188112702,
             "site_order": [
               0,
               1,
@@ -270,10 +288,17 @@
               3
             ],
             "site_order_cost": 0.0,
-            "wall_time": 5.814112523
+            "wall_time": 8.765419802
           }
         ],
-        "wall_time": 25.031872696
+        "external_solver": {
+          "active_orbitals": 4,
+          "complex_switch_cycle": null,
+          "electrons": 2,
+          "mps_seed": 12345,
+          "multiplicity": 1
+        },
+        "wall_time": 36.879975699
       },
       "success": false
     },
@@ -302,38 +327,25 @@
           ]
         }
       ],
-      "multiplicity": 1,
-      "orbital_energies": {
-        "energy": [],
-        "occupation": [],
-        "spin": [],
-        "sum_occupied": 0.0
+      "lagrangian_energy": {
+        "E_el": -1.874175871919861,
+        "E_nuc": 0.7141392859422859,
+        "E_tot": -1.160036585977575
       },
-      "orbital_positions": null,
-      "scf_energy": {
-        "E_ee": 0.0,
-        "E_eext": 0.0,
-        "E_el": 0.0,
-        "E_en": 0.0,
-        "E_kin": 0.0,
-        "E_next": 0.0,
-        "E_nl": 0.0,
-        "E_nn": 0.0,
-        "E_nuc": 0.0,
-        "E_tot": 0.0,
-        "E_x": 0.0,
-        "E_xc": 0.0,
-        "Er_el": 0.0,
-        "Er_nuc": 0.0,
-        "Er_tot": 0.0
-      }
+      "multiplicity": 1,
+      "natural_occupations": [
+        1.969744112941753,
+        0.02297841285182894,
+        0.0070329274054835664,
+        0.00024454680093571586
+      ]
     },
     "provenance": {
       "creator": "MRChem",
       "mpi_processes": 1,
-      "nthreads": 4,
+      "nthreads": 2,
       "routine": "mrchem.x",
-      "total_cores": 4,
+      "total_cores": 2,
       "version": "1.2.0-alpha"
     },
     "schema_name": "mrchem_output",

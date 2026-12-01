@@ -11,10 +11,10 @@
 ***                                                                     ***
 ***         VERSION            1.2.0-alpha                              ***
 ***                                                                     ***
-***         Git branch         mpi/main                                 ***
-***         Git commit hash    f9915cb75c9eac5d3fe5-dirty               ***
+***         Git branch         lag-output/main                          ***
+***         Git commit hash    bf5cdaf8f2286182b48d-dirty               ***
 ***         Git commit author  MarcusTL12                               ***
-***         Git commit date    Fri Nov 27 20:45:37 2026 +0100           ***
+***         Git commit date    Tue Dec 1 18:31:52 2026 +0100            ***
 ***                                                                     ***
 ***         Contact: luca.frediani@uit.no                               ***
 ***                                                                     ***
@@ -29,8 +29,8 @@
 ---------------------------------------------------------------------------
 
  MPI processes           :       (no bank)                               1
- OpenMP threads          :                                               4
- Total cores             :                                               4
+ OpenMP threads          :                                               2
+ Total cores             :                                               2
                                                                            
 ---------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@
  Git commit date       : Fri Nov 13 11:28:05 2026 +0100
 
  Linear algebra        : EIGEN v3.4.1
- Parallelization       : OpenMP (4 threads)
+ Parallelization       : OpenMP (2 threads)
 
 ---------------------------------------------------------------------------
 
@@ -92,12 +92,11 @@
                                                                            
 ***************************************************************************
 ***                                                                     ***
-***           Computing Lagrangian SCF orbitals optimization            ***
+***       Computing Lagrangian (DMRG-CASSCF) orbital optimization       ***
 ***                                                                     ***
 ***************************************************************************
                                                                            
                                                                            
-number of orbitals: 4
                                                                            
 ***************************************************************************
 ***                                                                     ***
@@ -132,66 +131,45 @@ number of orbitals: 4
 ===========================================================================
 
 
-Initialized ChemTensorSolver with Ne = 2 and spin = 0
-DMRG random seed: 12345
- Orbitals                : real
-Starting two-site DMRG on a 4-site system (using delta_en_tol = 1e-08, max_num_sweeps = 6, maxiter_lanczos = 25, tol_split = 1e-09, max_vdim = 1000)...
-    sweep 1 done, current energy: -1.86366
-    wall clock time for sweep: 0.00506276 seconds
-    sweep 2 done, current energy: -1.86366
-    wall clock time for sweep: 0.00112448 seconds
-    stopping early after sweep 2 due to small relative energy difference 3.57433e-16
-Completed two-site DMRG algorithm.
-psi bond dimensions: 1 4 6 4 1 
-splitting entropies for each bond: 1.34936 1.37994 1.34936 
-energy after each DMRG sweep:
-1: -1.86366292569103
-2: -1.86366292569103
-wall clock time for DMRG: 0.00832864 seconds
- Total energy            :            (au)                 -1.149523639749
- Energy difference       :            (au)                   -1.149524e+00
-Info: /home/marcustl/programming/mrsoft_claude/mrchem/src/scf_solver/lagrangian_utils.cpp: update_two_body(), line 266: Skipped 0 orbital pairs
-Starting two-site DMRG on a 4-site system (using delta_en_tol = 1e-08, max_num_sweeps = 6, maxiter_lanczos = 25, tol_split = 1e-09, max_vdim = 1000)...
-    sweep 1 done, current energy: -1.87336
-    wall clock time for sweep: 0.00463491 seconds
-    sweep 2 done, current energy: -1.87336
-    wall clock time for sweep: 0.0010923 seconds
-    stopping early after sweep 2 due to small relative energy difference 2.37055e-16
-Completed two-site DMRG algorithm.
-psi bond dimensions: 1 4 6 4 1 
-splitting entropies for each bond: 1.27748 1.38897 1.27604 
-energy after each DMRG sweep:
-1: -1.87335863502467
-2: -1.87335863502467
-wall clock time for DMRG: 0.00735159 seconds
- Total energy            :            (au)                 -1.159219349082
- Energy difference       :            (au)                   -9.695709e-03
-Info: /home/marcustl/programming/mrsoft_claude/mrchem/src/scf_solver/lagrangian_utils.cpp: update_two_body(), line 266: Skipped 0 orbital pairs
-Starting two-site DMRG on a 4-site system (using delta_en_tol = 1e-08, max_num_sweeps = 6, maxiter_lanczos = 25, tol_split = 1e-09, max_vdim = 1000)...
-    sweep 1 done, current energy: -1.87418
-    wall clock time for sweep: 0.0086714 seconds
-    sweep 2 done, current energy: -1.87418
-    wall clock time for sweep: 0.00113136 seconds
-    stopping early after sweep 2 due to small relative energy difference 3.55428e-16
-Completed two-site DMRG algorithm.
-psi bond dimensions: 1 4 6 4 1 
-splitting entropies for each bond: 1.23179 1.39273 1.22537 
-energy after each DMRG sweep:
-1: -1.87417587191986
-2: -1.87417587191986
-wall clock time for DMRG: 0.0114094 seconds
- Total energy            :            (au)                 -1.160036585978
- Energy difference       :            (au)                   -8.172369e-04
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+ Calculation             : Lagrangian (DMRG-CASSCF) orbital optimization
+ Active orbitals         : 4
+ Electrons               : 2
+ Multiplicity            : 1
+ Orbitals                : Real
+ Max iterations          : 3
+ Energy threshold        : 1.00000e-04
+ Orbital threshold       : Off (residual not used)
+ KAIN solver             : Off
+ Localization            : Start and first two cycles
+ Precision               : 1.00000e-04
+ External solver         : ChemTensor (two-site DMRG)
+ Max bond dimension      : 1000
+ Max sweeps              : 6
+ Lanczos iterations      : 25
+ Split tolerance         : 1.00000e-09
+ Initial MPS seed        : 12345
+ Site order              : none (input order)
+ Start MPS               : Previous cycle
+ DMRG energy tol.        : 1.00000e-08
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+===========================================================================
+ Iter           MO residual             Total energy                Update
 ---------------------------------------------------------------------------
-                 Lagrangian optimization did NOT converge!!!
+    0          2.000000e+00          -1.149523639749         -1.149524e+00
+    1          7.868486e-01          -1.159219349082         -9.695709e-03
+    2          2.282221e-01          -1.160036585978         -8.172369e-04
+---------------------------------------------------------------------------
+                        SCF did NOT converge!!!
 ===========================================================================
 
 
-optimization: done
                                                                            
 ***************************************************************************
 ***                                                                     ***
-***                    Printing Molecular Properties                    ***
+***                     Printing Lagrangian Results                     ***
 ***                                                                     ***
 ***************************************************************************
                                                                            
@@ -212,41 +190,27 @@ optimization: done
 
 
 ===========================================================================
-                         Molecular Energy (final)
+                         Lagrangian energy (final)
 ---------------------------------------------------------------------------
- Kinetic energy          :            (au)                  0.000000000000
- E-N energy              :            (au)                  0.000000000000
- Coulomb energy          :            (au)                  0.000000000000
- Exchange energy         :            (au)                  0.000000000000
- X-C energy              :            (au)                  0.000000000000
- N-N energy              :            (au)                  0.000000000000
- Non-local pp energy     :            (au)                  0.000000000000
+ Electronic energy       :            (au)                 -1.874175871920
+ Nuclear energy          :            (au)                  0.714139285942
 ---------------------------------------------------------------------------
- Electronic energy       :            (au)                  0.000000000000
- Nuclear energy          :            (au)                  0.000000000000
----------------------------------------------------------------------------
- Total energy            :            (au)              0.000000000000e+00
-                         :      (kcal/mol)              0.000000000000e+00
-                         :        (kJ/mol)              0.000000000000e+00
-                         :            (eV)              0.000000000000e+00
+ Lagrangian total energy :            (au)                 -1.160036585978
 ===========================================================================
 
 
 ===========================================================================
-                         Orbital Energies (final)
+                        Natural occupations (final)
 ---------------------------------------------------------------------------
-    n     Occ Spin       :                                         Epsilon
+    n                                                           Occupation
 ---------------------------------------------------------------------------
+    0                                                       1.969744112942
+    1                                                       0.022978412852
+    2                                                       0.007032927405
+    3                                                       0.000244546801
 ---------------------------------------------------------------------------
- Sum occupied            :            (au)                  0.000000000000
-===========================================================================
-
-
-===========================================================================
-                             Orbital Positions
----------------------------------------------------------------------------
-  Index       Occ        :               x               y               z
----------------------------------------------------------------------------
+ Sum of occupations      :                                  2.000000000000
+ Bond dimension reached  :                                               6
 ===========================================================================
 
 
@@ -256,7 +220,7 @@ optimization: done
 ***                                                                     ***
 ***                            Exiting MRChem                           ***
 ***                                                                     ***
-***                       Wall time :  0h  0m 25s                       ***
+***                       Wall time :  0h  0m 37s                       ***
 ***                                                                     ***
 ***************************************************************************
                                                                            

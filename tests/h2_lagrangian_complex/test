@@ -19,6 +19,9 @@ filters = {
     CYCLE_ENERGY(0): rel_tolerance(1.0e-6),
     CYCLE_ENERGY(1): rel_tolerance(1.0e-6),
     CYCLE_ENERGY(2): rel_tolerance(1.0e-6),
+    # final results record (the Lagrangian energy replaces the SCF energy)
+    ("output", "properties", "lagrangian_energy", "E_tot"): rel_tolerance(1.0e-6),
+    ("output", "properties", "lagrangian_energy", "E_el"): rel_tolerance(1.0e-6),
 }
 
 ierr = run(options, input_file="h2", filters=filters)
