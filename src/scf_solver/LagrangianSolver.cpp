@@ -163,6 +163,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         kain = std::make_shared<KAIN>(this->history, 0, false, scaling);
     }
 
+    const auto plevel = Printer::getPrintLevel();
+    if (plevel < 1) printConvergenceHeader("Total energy"); // live convergence rows at print level 0
     bool converged = false;
     json_out["cycles"] = {};
     for (int nIter = 0; nIter < this->maxIter; nIter++) {
@@ -181,6 +183,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         // check if converged (before the update, so that orbitals and last energy match)
         // NOTE: no orbital threshold, convergence only on the energy
         this->property.push_back(S.get_energy());
+        this->error.push_back(errors.norm()); // 2-norm of the orbital update that gave these orbitals (as the SCF residual)
         double err_p = getUpdate(this->property, this->property.size(), true);
         converged = (nIter > 0) and checkConvergence(0.0, err_p);
         // a new site order restarts the DMRG from a random MPS: the energy can jump (it is not a converged step), and the old
@@ -195,8 +198,9 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         json_cycle["site_order"] = std::vector<int>(S.get_site_order().data(), S.get_site_order().data() + S.get_site_order().size());
         json_cycle["site_order_cost"] = S.get_site_order_cost();
         auto pprec = Printer::getPrecision();
-        print_utils::scalar(0, "Total energy", S.get_energy(), "(au)", 2 * pprec);
-        print_utils::scalar(0, "Energy difference", err_p, "(au)", pprec, true);
+        if (plevel < 1) printConvergenceRow(nIter);
+        print_utils::scalar(1, "Total energy", S.get_energy(), "(au)", 2 * pprec);
+        print_utils::scalar(1, "Energy difference", err_p, "(au)", pprec, true);
 
         // update orbitals (not needed if converged or in the last iteration)
         if (not converged and nIter < this->maxIter - 1) {
@@ -235,14 +239,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
 
     F.clear();
 
-    auto w0 = Printer::getWidth() - 1;
-    mrcpp::print::separator(0, '-');
-    if (converged) {
-        println(0, std::string((w0 - 45) / 2, ' ') << "Lagrangian optimization converged in " << this->property.size() - 1 << " iterations!");
-    } else {
-        println(0, std::string((w0 - 40) / 2, ' ') << "Lagrangian optimization did NOT converge!!!");
-    }
-    mrcpp::print::separator(0, '=', 2);
+    printConvergence(converged, "Total energy");
     reset();
 
     json_out["wall_time"] = t_tot.elapsed();
