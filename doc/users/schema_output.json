@@ -163,7 +163,7 @@
         "active_orbitals": int,              # Number of active orbitals
         "electrons": int,                    # Number of active electrons
         "multiplicity": int,                 # Spin multiplicity
-        "complex_switch_cycle": int | null   # Cycle where the orbitals became complex (null if never)
+        "complex_switch_cycle": int | null   # Cycle where real orbitals became complex (null if never, or if complex from the start)
       },
       "cycles": array[                       # Array of Lagrangian cycles
         {                                    # (one entry per cycle; the last cycle has no orbital update)

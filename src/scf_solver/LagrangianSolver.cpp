@@ -234,7 +234,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
 
         // table of the working orbitals (the update below changes them); the master holds all the data
         if (plevel >= 2 and mrcpp::mpi::wrk_rank == 0) {
-            const auto rdm1 = S.get_one_rdm(); // null if no DMRG result is available (max_iter == 1)
+            const auto rdm1 = S.get_one_rdm(); // set on the master after every DMRG
             const DoubleVector occupations = updated ? S.get_occupation_diagonal() : (rdm1 ? DoubleVector(rdm1->real().diagonal()) : DoubleVector());
             // the last cycle has no update: its orbitals have no multipliers; cycle 0 has no residuals
             printOrbitals(updated ? S.get_lagrange_multiplier_diagonal() : DoubleVector(), occupations, nIter > 0 ? errors : DoubleVector(), *this->orbitals);

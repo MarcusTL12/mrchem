@@ -1107,7 +1107,7 @@ namespace {
  *
  * Returns the "properties" JSON record (the molecule record without the SCF energy and orbital energies, which are not
  * computed here, plus the Lagrangian energy and the natural occupations). The occupations are the eigenvalues of the
- * final 1-RDM, computed on a copy on the master (no collectives).
+ * final 1-RDM, computed on the master (no collectives; the matrix is only read).
  */
 json print_lagrangian_results(const Molecule &mol, ChemTensorSolver &S) {
     print_utils::headline(0, "Printing Lagrangian Results");
