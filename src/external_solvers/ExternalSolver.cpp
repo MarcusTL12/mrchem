@@ -24,6 +24,8 @@
  */
 
 #include "MRCPP/MWOperators"
+#include "MRCPP/Printer"
+#include "MRCPP/Timer"
 
 #include "ExternalSolver.h"
 #include "qmfunctions/orbital_utils.h"
@@ -72,8 +74,11 @@ void ExternalSolver::set_integrals(OrbitalVector &Phi) {
     MomentumOperator P = this->F.momentum();
     NuclearOperator V = *(this->F.getNuclearOperator());
     
-    // set the one- and two-body integrals
+    // set the one- and two-body integrals (the two-body integrals print their own block)
+    mrcpp::Timer t_1e;
+    mrcpp::print::header(2, "One-electron integrals");
     ExternalSolver::set_one_body_integrals(Phi, P, V);
+    mrcpp::print::footer(2, t_1e, 2);
     ExternalSolver::set_two_body_integrals(Phi);
 
     // set nuclear repulsion energy

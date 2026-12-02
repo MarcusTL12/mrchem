@@ -231,6 +231,7 @@ void ChemTensorSolver::update_site_order() {
     this->perm_cost = 0.0;
     if (this->site_order == "none") return;
 
+    mrcpp::print::header(1, "Site order (Fiedler)");
     DoubleMatrix K = fiedler::exchange_matrix(*this->two_body_integrals);
     IntVector cand = fiedler::order(K, 10.0 * this->prec, this->perm);
     const double c_old = fiedler::cost(K, this->perm);
@@ -258,6 +259,7 @@ void ChemTensorSolver::update_site_order() {
                 if (K(i, j) > 0.0) kmin = std::min(kmin, K(i, j));
         if (kmin < std::numeric_limits<double>::max()) print_utils::scalar(2, "Smallest nonzero K_ij", kmin, "", 6, true);
     }
+    mrcpp::print::separator(1, '=', 2);
 }
 
 // The master borrows the threads of the workers on its node, when the input asks for it (dmrg_threads > 0);
