@@ -179,7 +179,7 @@
             "E_nuc": float,                  # Nuclear repulsion
             "E_tot": float                   # Sum of all contributions
           },
-          "restarted": bool,                 # The CI solver started from scratch (energy may jump; not a converged cycle)
+          "restarted": bool,                 # The CI problem changed (chemtensor: new site order only): KAIN cleared, the cycle cannot count as converged
           "ci_solver": {                     # Solver data of the cycle ({} if none); for chemtensor:
             "site_order": array[int],        # Order of the orbitals along the DMRG chain
             "site_order_cost": float         # Cost function of the site order

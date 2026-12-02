@@ -200,7 +200,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
         this->error.push_back(errors.norm()); // 2-norm of the orbital update that gave these orbitals (as the SCF residual)
         double err_p = getUpdate(this->property, this->property.size(), true);
         converged = (nIter > 0) and checkConvergence(0.0, err_p);
-        // a restarted CI solver (e.g. a new site order in the DMRG) starts from scratch: the energy can jump (it is not a
+        // a restarted CI solver (the CI problem changed, e.g. a new site order in the DMRG): the energy can jump (it is not a
         // converged step), and the old KAIN updates came from the previous problem, so they are dropped to be safe
         if (S.was_restarted()) {
             converged = false;
@@ -222,6 +222,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
             mrcpp::print::separator(1, '-');
             print_utils::scalar(1, "Total energy", S.get_energy(), "(au)", 2 * pprec);
             print_utils::scalar(1, "Energy update", err_p, "(au)", pprec, true);
+            if (S.was_restarted()) print_utils::text(1, "CI solver restarted", "new CI problem: KAIN cleared, not converged");
             mrcpp::print::separator(1, '=', 2);
         }
 
@@ -243,8 +244,15 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
         }
 
         if (updated) {
-            errors = orbital_update(F, S, kain);
+            Timer t_1e(false), t_2e(false), t_terms(false);
+            errors = orbital_update(F, S, kain, t_1e, t_2e, t_terms);
             make_uniform_type(*this->orbitals);
+
+            // "Orbital update" block: after the Helmholtz block of orbital_update(), it holds the Loewdin step
+            mrcpp::print::header(2, "Orbital update");
+            mrcpp::print::time(3, "Time 1e terms", t_1e);
+            mrcpp::print::time(3, "Time 2e terms", t_2e);
+            mrcpp::print::time(3, "Time updating orbitals", t_terms);
 
             // reinforce orthonormalization immediately (Loewdin: Phi = S^(-1/2) Phi)
             ComplexMatrix S_m12 = orbital::calc_lowdin_matrix(*this->orbitals);
@@ -255,7 +263,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
                 for (auto &phi : *this->orbitals)
                     if (phi.iscomplex()) MSG_ABORT("Complex orbital in the real mode");
             t_upd.stop();
-            mrcpp::print::footer(2, t_upd, 2); // closes the "Orbital update" block of orbital_update()
+            mrcpp::print::separator(2, '=', 2); // the full update time is in "Cycle timings"
         }
 
         // phases: integrals = set_integrals, CI solver = solve() including the barrier, update = orbital_update and Loewdin
@@ -296,8 +304,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
     return json_out;
 }
 
-DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain) {
-    Timer t_tot, t_1e(false), t_2e(false);
+DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain, Timer &t_1e, Timer &t_2e, Timer &t_tot) {
+    t_tot.resume();
 
     const int L = this->orbitals->size();
 
@@ -343,11 +351,6 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S,
     DoubleVector errors = orbital::get_norms(diff_orbitals);
     (*this->orbitals) = new_orbitals;
 
-    // "Orbital update" block (after the Helmholtz block); the caller adds the Loewdin step and the footer
-    mrcpp::print::header(2, "Orbital update");
-    mrcpp::print::time(3, "Time 1e terms", t_1e);
-    mrcpp::print::time(3, "Time 2e terms", t_2e);
-    mrcpp::print::time(3, "Time updating orbitals", t_tot);
     return errors;
 }
 

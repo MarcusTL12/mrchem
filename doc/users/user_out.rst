@@ -37,4 +37,6 @@ The JSON output has a ``lag_calculation`` record instead of ``scf_calculation`` 
 ``orbital_energies``. The ``lag_solver`` record has the generic data of the run (active orbitals, electrons, multiplicity,
 complex switch) and a ``ci_solver`` record (``name`` and solver-specific ``details``; the solver is still set in the
 ``ExternalSolver`` input section); every cycle has ``restarted`` and its own ``ci_solver`` record (for ChemTensor: the
-site order and its cost).
+site order and its cost). ``restarted`` is true when the CI problem changed (for ChemTensor only a new site order, not
+other random starts); the KAIN history is then cleared, the cycle cannot count as converged, and the ``Lagrangian
+energy`` block prints the line ``CI solver restarted``.

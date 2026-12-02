@@ -74,7 +74,7 @@ protected:
     void set_complex_orbitals(ExternalSolver &S);
     ComplexDouble coeff(ComplexDouble c) const { return this->real_orbitals ? ComplexDouble(c.real(), 0.0) : c; }
 
-    DoubleVector orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain);
+    DoubleVector orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain, mrcpp::Timer &t_1e, mrcpp::Timer &t_2e, mrcpp::Timer &t_tot);
     void orbital_update_one_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi);
     void orbital_update_two_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi);
 

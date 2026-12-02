@@ -117,7 +117,7 @@ protected:
     double E_nn{};
     int Ne{};                       ///< total number of electrons
     int multiplicity{};             ///< spin multiplicity
-    bool restarted{false};          ///< set by optimize(): the last solve started from scratch
+    bool restarted{false};          ///< set by optimize(): the CI problem changed (ChemTensor: new site order only); KAIN is cleared, the cycle cannot count as converged
     bool real{true};                ///< real integrals and RDMs (stored as complex with zero imaginary part)
     double imag_threshold{1.0e-10}; ///< integrals with larger imaginary parts switch to the complex mode
 
