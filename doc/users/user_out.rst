@@ -25,4 +25,7 @@ before the Löwdin step and the localization. The print level adds details:
 
 The JSON output has a ``lag_calculation`` record instead of ``scf_calculation`` (see ``schema_output.json``); the
 ``properties`` record holds ``lagrangian_energy`` and ``natural_occupations`` instead of ``scf_energy`` and
-``orbital_energies``.
+``orbital_energies``. The ``lag_solver`` record has the generic data of the run (active orbitals, electrons, multiplicity,
+complex switch) and a ``ci_solver`` record (``name`` and solver-specific ``details``; the solver is still set in the
+``ExternalSolver`` input section); every cycle has ``restarted`` and its own ``ci_solver`` record (for ChemTensor: the
+site order and its cost).

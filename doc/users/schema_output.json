@@ -153,30 +153,37 @@
       ]
     }
   },
-  "lag_calculation": {                       # Lagrangian (DMRG-CASSCF) orbital optimization (instead of scf_calculation)
+  "lag_calculation": {                       # Lagrangian MCSCF orbital optimization (instead of scf_calculation)
     "success": bool,                         # Optimization converged
     "lag_solver": {                          # Details from the Lagrangian optimization
       "converged": bool,                     # Energy change below the threshold
       "wall_time": float,                    # Wall time (sec) for the optimization
-      "external_solver": {                   # Settings of the DMRG solver
-        "mps_seed": int,                     # Random seed of the starting MPS
-        "active_orbitals": int,              # Number of active orbitals
-        "electrons": int,                    # Number of active electrons
-        "multiplicity": int,                 # Spin multiplicity
-        "complex_switch_cycle": int | null   # Cycle where real orbitals became complex (null if never, or if complex from the start)
+      "active_orbitals": int,                # Number of active orbitals
+      "electrons": int,                      # Number of active electrons
+      "multiplicity": int,                   # Spin multiplicity
+      "complex_switch_cycle": int | null,    # Cycle where real orbitals became complex (null if never, or if complex from the start)
+      "ci_solver": {                         # CI solver of the active space (input section ExternalSolver)
+        "name": string,                      # Machine id of the solver: "chemtensor"
+        "details": {                         # Solver-specific record; for chemtensor:
+          "mps_seed": int,                   # Random seed of the starting MPS
+          "bond_dimension_reached": int      # Largest bond dimension of the final MPS (input limit: max_vdim)
+        }
       },
       "cycles": array[                       # Array of Lagrangian cycles
         {                                    # (one entry per cycle; the last cycle has no orbital update)
-          "energy_total": float,             # Total energy of the DMRG
+          "energy_total": float,             # Total energy of the CI solver
           "energy_update": float,            # Energy change from the previous cycle (cycle 0: the energy itself)
           "mo_residual": float | null,       # Norm of the last orbital update (null in cycle 0)
           "energy_terms": {                  # Energy contributions
-            "E_el": float,                   # Electronic energy (last DMRG sweep)
+            "E_el": float,                   # Electronic energy of the CI solver
             "E_nuc": float,                  # Nuclear repulsion
             "E_tot": float                   # Sum of all contributions
           },
-          "site_order": array[int],          # Order of the orbitals along the DMRG chain
-          "site_order_cost": float,          # Cost function of the site order
+          "restarted": bool,                 # The CI solver started from scratch (energy may jump; not a converged cycle)
+          "ci_solver": {                     # Solver data of the cycle ({} if none); for chemtensor:
+            "site_order": array[int],        # Order of the orbitals along the DMRG chain
+            "site_order_cost": float         # Cost function of the site order
+          },
           "wall_time": float                 # Wall time (sec) for the cycle
         }
       ]

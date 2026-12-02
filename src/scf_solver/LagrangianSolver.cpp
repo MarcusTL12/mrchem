@@ -211,7 +211,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
         json_cycle["energy_terms"] = {{"E_el", S.get_electronic_energy()}, {"E_nuc", S.get_nuclear_energy()}, {"E_tot", S.get_energy()}};
         json_cycle["mo_residual"] = nIter > 0 ? json(this->error.back()) : json(nullptr); // norm of the update that gave these orbitals
         json_cycle["energy_update"] = err_p;
-        json_cycle.update(S.cycle_json());
+        json_cycle["restarted"] = S.was_restarted();
+        json_cycle["ci_solver"] = S.cycle_json();
         auto pprec = Printer::getPrecision();
         if (plevel < 1) printConvergenceRow(nIter);
         if (plevel >= 1) {
@@ -284,11 +285,11 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
     printConvergence(converged, "Total energy");
     reset();
 
-    json_out["external_solver"] = S.run_json();
-    json_out["external_solver"].update({{"active_orbitals", this->orbitals->size()},
-                                        {"electrons", S.get_n_electrons()},
-                                        {"multiplicity", S.get_multiplicity()},
-                                        {"complex_switch_cycle", complex_cycle >= 0 ? json(complex_cycle) : json(nullptr)}});
+    json_out["active_orbitals"] = this->orbitals->size();
+    json_out["electrons"] = S.get_n_electrons();
+    json_out["multiplicity"] = S.get_multiplicity();
+    json_out["complex_switch_cycle"] = complex_cycle >= 0 ? json(complex_cycle) : json(nullptr);
+    json_out["ci_solver"] = S.run_json();
     json_out["wall_time"] = t_tot.elapsed();
     json_out["converged"] = converged;
     return json_out;

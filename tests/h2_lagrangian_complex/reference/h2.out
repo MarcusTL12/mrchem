@@ -12,9 +12,9 @@
 ***         VERSION            1.2.0-alpha                              ***
 ***                                                                     ***
 ***         Git branch         lag-output/main                          ***
-***         Git commit hash    bf5cdaf8f2286182b48d-dirty               ***
+***         Git commit hash    ca27fe0bea290dca4685-dirty               ***
 ***         Git commit author  MarcusTL12                               ***
-***         Git commit date    Tue Dec 1 18:31:52 2026 +0100            ***
+***         Git commit date    Wed Dec 2 12:57:40 2026 +0100            ***
 ***                                                                     ***
 ***         Contact: luca.frediani@uit.no                               ***
 ***                                                                     ***
@@ -29,8 +29,8 @@
 ---------------------------------------------------------------------------
 
  MPI processes           :       (no bank)                               1
- OpenMP threads          :                                               2
- Total cores             :                                               2
+ OpenMP threads          :                                               4
+ Total cores             :                                               4
                                                                            
 ---------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@
  Git commit date       : Fri Nov 13 11:28:05 2026 +0100
 
  Linear algebra        : EIGEN v3.4.1
- Parallelization       : OpenMP (2 threads)
+ Parallelization       : OpenMP (4 threads)
 
 ---------------------------------------------------------------------------
 
@@ -92,7 +92,7 @@
                                                                            
 ***************************************************************************
 ***                                                                     ***
-***       Computing Lagrangian (DMRG-CASSCF) orbital optimization       ***
+***           Computing Lagrangian MCSCF orbital optimization           ***
 ***                                                                     ***
 ***************************************************************************
                                                                            
@@ -132,7 +132,7 @@
 
 
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
- Calculation             : Lagrangian (DMRG-CASSCF) orbital optimization
+ Calculation             : Lagrangian MCSCF orbital optimization
  Active orbitals         : 4
  Electrons               : 2
  Multiplicity            : 1
@@ -143,7 +143,8 @@
  KAIN solver             : Off
  Localization            : Start and first two cycles
  Precision               : 1.00000e-04
- External solver         : ChemTensor (two-site DMRG)
+---------------------------------------------------------------------------
+ CI solver               : ChemTensor (two-site DMRG)
  Max bond dimension      : 1000
  Max sweeps              : 6
  Lanczos iterations      : 25
@@ -220,7 +221,7 @@
 ***                                                                     ***
 ***                            Exiting MRChem                           ***
 ***                                                                     ***
-***                       Wall time :  0h  1m  1s                       ***
+***                       Wall time :  0h  0m 58s                       ***
 ***                                                                     ***
 ***************************************************************************
                                                                            

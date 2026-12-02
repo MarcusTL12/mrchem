@@ -194,10 +194,14 @@ void ChemTensorSolver::bcast_results() {
     mpi_utils::bcast(this->perm_cost);
 }
 
-void ChemTensorSolver::printResults() const {
+int ChemTensorSolver::max_bond_dimension() const {
     int max_bond = 0;
     for (int d : this->bond_dimensions) max_bond = std::max(max_bond, d);
-    print_utils::text(0, "Bond dimension reached", std::to_string(max_bond), true);
+    return max_bond;
+}
+
+void ChemTensorSolver::printResults() const {
+    print_utils::text(0, "Bond dimension reached", std::to_string(max_bond_dimension()), true);
 }
 
 nlohmann::json ChemTensorSolver::cycle_json() const {
@@ -205,7 +209,8 @@ nlohmann::json ChemTensorSolver::cycle_json() const {
 }
 
 nlohmann::json ChemTensorSolver::run_json() const {
-    return {{"mps_seed", this->mps_seed}};
+    // the bond dimensions exist on the master only (0 elsewhere; only the grand master writes the JSON)
+    return {{"name", "chemtensor"}, {"details", {{"mps_seed", this->mps_seed}, {"bond_dimension_reached", max_bond_dimension()}}}};
 }
 
 /**

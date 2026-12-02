@@ -110,6 +110,7 @@ private:
     std::vector<int> bond_dimensions{};
     // std::vector<double> en_sweeps{};
 
+    int max_bond_dimension() const; ///< largest bond dimension of the last MPS (master only, else 0)
     void update_site_order();
     void set_dense_tensors();
     void calculate_rdms() override;

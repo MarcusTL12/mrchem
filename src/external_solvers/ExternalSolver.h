@@ -92,9 +92,9 @@ public:
     virtual void printParameters() const = 0;
     /** @brief Solver results in the final output block. Master only (no collectives) */
     virtual void printResults() const {}
-    /** @brief Solver data of the current cycle (JSON) */
+    /** @brief Solver data of the current cycle (JSON cycles[i].ci_solver; {} if none) */
     virtual nlohmann::json cycle_json() const { return nlohmann::json::object(); }
-    /** @brief Solver data of the whole run (JSON) */
+    /** @brief Solver record of the run (JSON lag_solver.ci_solver: {"name": machine id, "details": {...}}) */
     virtual nlohmann::json run_json() const { return nlohmann::json::object(); }
 
     void calculate_lagrange_multipliers();

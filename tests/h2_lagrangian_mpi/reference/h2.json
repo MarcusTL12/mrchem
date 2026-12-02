@@ -234,9 +234,27 @@
   "output": {
     "lag_calculation": {
       "lag_solver": {
+        "active_orbitals": 4,
+        "ci_solver": {
+          "details": {
+            "bond_dimension_reached": 6,
+            "mps_seed": 12345
+          },
+          "name": "chemtensor"
+        },
+        "complex_switch_cycle": null,
         "converged": false,
         "cycles": [
           {
+            "ci_solver": {
+              "site_order": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "site_order_cost": 0.0
+            },
             "energy_terms": {
               "E_el": -1.8636629256910313,
               "E_nuc": 0.7141392859422859,
@@ -245,60 +263,55 @@
             "energy_total": -1.1495236397487454,
             "energy_update": -1.1495236397487454,
             "mo_residual": null,
-            "site_order": [
-              0,
-              1,
-              2,
-              3
-            ],
-            "site_order_cost": 0.0,
-            "wall_time": 10.7217017
+            "restarted": false,
+            "wall_time": 11.431950465
           },
           {
-            "energy_terms": {
-              "E_el": -1.8733586350246698,
-              "E_nuc": 0.7141392859422859,
-              "E_tot": -1.1592193490823839
+            "ci_solver": {
+              "site_order": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "site_order_cost": 0.0
             },
-            "energy_total": -1.1592193490823839,
-            "energy_update": -0.009695709333638503,
-            "mo_residual": 0.7868486352872347,
-            "site_order": [
-              0,
-              1,
-              2,
-              3
-            ],
-            "site_order_cost": 0.0,
-            "wall_time": 13.393873564
+            "energy_terms": {
+              "E_el": -1.8733586350246716,
+              "E_nuc": 0.7141392859422859,
+              "E_tot": -1.1592193490823857
+            },
+            "energy_total": -1.1592193490823857,
+            "energy_update": -0.009695709333640279,
+            "mo_residual": 0.7868486352876986,
+            "restarted": false,
+            "wall_time": 14.158141629
           },
           {
-            "energy_terms": {
-              "E_el": -1.874175871919852,
-              "E_nuc": 0.7141392859422859,
-              "E_tot": -1.160036585977566
+            "ci_solver": {
+              "site_order": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "site_order_cost": 0.0
             },
-            "energy_total": -1.160036585977566,
+            "energy_terms": {
+              "E_el": -1.8741758719198538,
+              "E_nuc": 0.7141392859422859,
+              "E_tot": -1.1600365859775679
+            },
+            "energy_total": -1.1600365859775679,
             "energy_update": -0.0008172368951822051,
-            "mo_residual": 0.22822214188079823,
-            "site_order": [
-              0,
-              1,
-              2,
-              3
-            ],
-            "site_order_cost": 0.0,
-            "wall_time": 8.44463316
+            "mo_residual": 0.22822214188061377,
+            "restarted": false,
+            "wall_time": 8.710520866
           }
         ],
-        "external_solver": {
-          "active_orbitals": 4,
-          "complex_switch_cycle": null,
-          "electrons": 2,
-          "mps_seed": 12345,
-          "multiplicity": 1
-        },
-        "wall_time": 33.296274899
+        "electrons": 2,
+        "multiplicity": 1,
+        "wall_time": 35.09769186
       },
       "success": false
     },
@@ -328,16 +341,16 @@
         }
       ],
       "lagrangian_energy": {
-        "E_el": -1.874175871919852,
+        "E_el": -1.8741758719198538,
         "E_nuc": 0.7141392859422859,
-        "E_tot": -1.160036585977566
+        "E_tot": -1.1600365859775679
       },
       "multiplicity": 1,
       "natural_occupations": [
-        1.9697441129417643,
-        0.022978412851818102,
-        0.007032927405481726,
-        0.0002445468009356094
+        1.9697441129417523,
+        0.022978412851829198,
+        0.007032927405483477,
+        0.0002445468009357049
       ]
     },
     "provenance": {
