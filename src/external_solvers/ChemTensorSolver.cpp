@@ -189,7 +189,6 @@ void ChemTensorSolver::set_integrals(OrbitalVector &Phi) {
 }
 
 void ChemTensorSolver::bcast_results() {
-    mpi_utils::bcast(this->perm_changed);
     mpi_utils::bcast(this->perm);
     mpi_utils::bcast(this->perm_cost);
 }

@@ -41,7 +41,7 @@ using PoissonOperator_p = std::shared_ptr<mrcpp::PoissonOperator>;
  *
  * This ground state solver performs a constraint optimization of the orbitals
  * where the constraint is the orthonormality of the orbitals.
- * The solver utilizes an external driver to compute the 1-2RDMs.
+ * The CI solver (ExternalSolver) computes the energy and the 1- and 2-RDMs.
  */
 
 namespace mrchem {

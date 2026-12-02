@@ -139,7 +139,6 @@ protected:
     virtual void optimize() = 0;
     /** @brief Broadcast further results of optimize() from the master to all workers (called by solve()) */
     virtual void bcast_results() {}
-    virtual void calculate_rdms() = 0;
 };
 
 } // namespace mrchem

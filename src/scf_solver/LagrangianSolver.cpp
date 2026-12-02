@@ -132,11 +132,11 @@ void LagrangianSolver::printParameters(const ExternalSolver &S) const {
  *
  * @param mol: Molecule to optimize
  * @param F: Fock Builder
- * @param S: External solver to compute 1-2RDMs
+ * @param S: CI solver (energy, 1- and 2-RDMs)
  *
  * Optimize orbitals until convergence thresholds are met. This algorithm performs
  * a Lagrangian optimization of the orbitals, where the constraint is the orthonormal
- * condition of the orbitals. The driver is used to compute the 1-2RDMs.
+ * condition of the orbitals. The CI solver computes the 1- and 2-RDMs.
  */
 json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S) {
     Timer t_tot;

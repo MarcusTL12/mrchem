@@ -40,7 +40,7 @@ namespace mrchem {
 class FockBuilder;
 // class PoissonOperator;
 
-ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity){
+ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity) {
     this->F = F;
     this->nucs = nucs;
     this->prec = prec;
@@ -62,7 +62,6 @@ void ExternalSolver::solve() {
     mrcpp::print::footer(1, t_solve, 2);
 }
 
-
 /** @brief Calculates and stores the one- and two-electron integrals for given orbitals
  *
  * @param Phi: Vector of orbitals
@@ -77,7 +76,7 @@ void ExternalSolver::set_integrals(OrbitalVector &Phi) {
     // operators
     MomentumOperator P = this->F.momentum();
     NuclearOperator V = *(this->F.getNuclearOperator());
-    
+
     // set the one- and two-body integrals (the two-body integrals print their own block)
     mrcpp::Timer t_1e;
     mrcpp::print::header(2, "One-electron integrals");
@@ -92,10 +91,7 @@ void ExternalSolver::set_integrals(OrbitalVector &Phi) {
     if (this->real) {
         // the two-body integrals exist on the master only: it decides, all workers follow (collective)
         double max_imag = 0.0;
-        if (mrcpp::mpi::wrk_rank == 0) {
-            max_imag = std::max(this->one_body_integrals->imag().cwiseAbs().maxCoeff(),
-                                Eigen::Tensor<double, 0>(this->two_body_integrals->imag().abs().maximum())());
-        }
+        if (mrcpp::mpi::wrk_rank == 0) { max_imag = std::max(this->one_body_integrals->imag().cwiseAbs().maxCoeff(), Eigen::Tensor<double, 0>(this->two_body_integrals->imag().abs().maximum())()); }
         mpi_utils::bcast(max_imag);
         if (max_imag > this->imag_threshold) {
             println(0, "Complex integrals (max imaginary part " << max_imag << "): switching to complex mode");
@@ -147,7 +143,7 @@ void ExternalSolver::prepare_orbital_update() {
     mpi_utils::bcast(*this->helm_coeff);
 }
 
-void ExternalSolver::calculate_lagrange_multipliers(){
+void ExternalSolver::calculate_lagrange_multipliers() {
     const int L = this->one_body_integrals->rows();
     ComplexMatrix lag_coeff = ComplexMatrix::Zero(L, L);
 
@@ -159,48 +155,41 @@ void ExternalSolver::calculate_lagrange_multipliers(){
         for (int m = 0; m < L; m++)
             for (int j = 0; j < L; j++)
                 for (int k = 0; k < L; k++)
-                    for (int l = 0; l < L; l++)
-                        lag_coeff(n, m) += 2.0 * (*this->two_rdm)(n, j, k, l) * (*this->two_body_integrals)(m, j, k, l);
-    
+                    for (int l = 0; l < L; l++) lag_coeff(n, m) += 2.0 * (*this->two_rdm)(n, j, k, l) * (*this->two_body_integrals)(m, j, k, l);
+
     this->lag_coeff = std::make_shared<ComplexMatrix>(lag_coeff);
 }
 
-void ExternalSolver::diagonalize_1rdm(){
+void ExternalSolver::diagonalize_1rdm() {
     const int L = this->one_rdm->rows();
     // NOTE: I need to calculate lag_coeff before starting with the basis change!
-    if(!this->lag_coeff)
-        MSG_ABORT("Lagrange multipliers matrix must be defined before the change of basis.");
-        
-    if (!this->basis_change)
-        this->basis_change = std::make_shared<ComplexMatrix>(ComplexMatrix::Identity(L, L));
+    if (!this->lag_coeff) MSG_ABORT("Lagrange multipliers matrix must be defined before the change of basis.");
+
+    if (!this->basis_change) this->basis_change = std::make_shared<ComplexMatrix>(ComplexMatrix::Identity(L, L));
 
     // diagonalize the one-body RDM: in the real mode with the real solver. Otherwise Hermitian solver
     ComplexMatrix eigvecs;
     DoubleVector eigvals;
     if (this->real) {
         Eigen::SelfAdjointEigenSolver<DoubleMatrix> solver(this->one_rdm->real());
-        if (solver.info() != Eigen::Success)
-            MSG_ABORT("Diagonalization of one-body RDM failed");
+        if (solver.info() != Eigen::Success) MSG_ABORT("Diagonalization of one-body RDM failed");
         eigvecs = solver.eigenvectors().cast<ComplexDouble>();
         eigvals = solver.eigenvalues();
     } else {
         Eigen::SelfAdjointEigenSolver<ComplexMatrix> solver(*this->one_rdm);
-        if (solver.info() != Eigen::Success)
-            MSG_ABORT("Diagonalization of one-body RDM failed");
+        if (solver.info() != Eigen::Success) MSG_ABORT("Diagonalization of one-body RDM failed");
         eigvecs = solver.eigenvectors();
         eigvals = solver.eigenvalues();
     }
     // reverse order (largest eigenvalue first)
     ComplexMatrix mat(L, L);
-    for (int i = 0; i < L; i++)
-        mat.col(i) = eigvecs.col(L - 1 - i);
+    for (int i = 0; i < L; i++) mat.col(i) = eigvecs.col(L - 1 - i);
     // U = mat^* .T so that U @ one_rdm @ U^† = diag(eig_val)
     *(this->basis_change) = mat.adjoint();
 
     // one-body rdm in new basis
     *this->one_rdm = ComplexMatrix::Zero(L, L);
-    for (int i = 0; i < L; i++)
-        (*this->one_rdm)(i, i) = eigvals(L - 1 - i);
+    for (int i = 0; i < L; i++) (*this->one_rdm)(i, i) = eigvals(L - 1 - i);
     // one-body integral in new basis: with phi'_m = sum_i U(m,i) phi_i, h'(m,n) = <phi'_m|h|phi'_n> = (U^* h U^T)(m,n)
     *this->one_body_integrals = (*this->basis_change).conjugate() * (*this->one_body_integrals) * (*this->basis_change).transpose();
     // lagrange multipliers in the new basis
@@ -221,7 +210,7 @@ void ExternalSolver::calculate_helmholtz_coefficients() {
     // (one_body_integrals is already in the new basis, two_rdm and g are in the old one)
     this->U_dE2 = std::make_shared<ComplexTensorR4>(L, L, L, L); // sum_a U(m,a) * two_rdm(a,j,k,l)
     auto &U_dE2 = *this->U_dE2;
-    ComplexTensorR4 U_g(L, L, L, L);    // sum_b conj(U(m,b)) * g(b,j,k,l)
+    ComplexTensorR4 U_g(L, L, L, L); // sum_b conj(U(m,b)) * g(b,j,k,l)
     // as GEMMs on the column-major (L x L^3) views of the tensors (first index fastest)
     const int L3 = L * L * L;
     Eigen::Map<const ComplexMatrix> two_rdm_mat(two_rdm.data(), L, L3);
@@ -230,13 +219,11 @@ void ExternalSolver::calculate_helmholtz_coefficients() {
     Eigen::Map<ComplexMatrix>(U_g.data(), L, L3).noalias() = U.conjugate() * g_mat;
 
     for (int m = 0; m < L; m++) {
-        if (std::abs((*this->one_rdm)(m, m)) < 1e-10)
-            MSG_ABORT("Division by zero in helmholtz_coefficients: occupation number too small");
+        if (std::abs((*this->one_rdm)(m, m)) < 1e-10) MSG_ABORT("Division by zero in helmholtz_coefficients: occupation number too small");
         ComplexDouble correction = 0.0;
         for (int j = 0; j < L; j++)
             for (int k = 0; k < L; k++)
-                for (int l = 0; l < L; l++)
-                    correction += 2.0 * U_dE2(m, j, k, l) * U_g(m, j, k, l);
+                for (int l = 0; l < L; l++) correction += 2.0 * U_dE2(m, j, k, l) * U_g(m, j, k, l);
         result[m] = ((*this->one_body_integrals)(m, m) + correction / (*this->one_rdm)(m, m)).real();
     }
 
@@ -254,8 +241,8 @@ void ExternalSolver::calculate_helmholtz_coefficients() {
 //                 for (int j = 0; j < L; j++)
 //                     for (int k = 0; k < L; k++)
 //                         for (int l = 0; l < L; l++)
-//                             correction[m] += 2.0 
-//                                 * (*this->change_basis)(m, n) 
+//                             correction[m] += 2.0
+//                                 * (*this->change_basis)(m, n)
 //                                 * (*this->change_basis)(m, i)
 //                                 * (*this->two_rdm)(i, j, k, l)
 //                                 * (*this->two_body_integrals)(n, j, k, l);
@@ -268,7 +255,5 @@ void ExternalSolver::calculate_helmholtz_coefficients() {
 //     }
 //     this->helm_coeff = std::make_shared<ComplexMatrix>(result);
 // }
-
-
 
 } // namespace mrchem

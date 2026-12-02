@@ -55,7 +55,7 @@ public:
 
     const IntVector &get_site_order() const { return this->perm; }
     double get_site_order_cost() const { return this->perm_cost; }
-    bool site_order_changed() const { return this->perm_changed; }
+    bool site_order_changed() const { return this->perm_changed; } ///< master only (set by set_integrals)
 
     std::string name() const override { return "ChemTensor (two-site DMRG)"; }
     /** @brief Print the DMRG settings (the part of the Lagrangian parameter block below "CI solver") */
@@ -113,7 +113,7 @@ private:
     int max_bond_dimension() const; ///< largest bond dimension of the last MPS (master only, else 0)
     void update_site_order();
     void set_dense_tensors();
-    void calculate_rdms() override;
+    void calculate_rdms(); ///< one_rdm and two_rdm from the final MPS (master only, called by optimize())
 };
 
 } // namespace mrchem
