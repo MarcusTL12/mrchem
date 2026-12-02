@@ -418,6 +418,7 @@ void ChemTensorSolver::calculate_rdms() {
             for (int j = 0; j < L; j++)
                 for (int k = 0; k < L; k++)
                     for (int l = 0; l < L; l++) e_rdm += val((*this->two_body_integrals)(i, j, k, l)) * val(rdm2_sym(i, j, k, l));
+        mrcpp::print::separator(3, '-');
         print_utils::scalar(3, "MPO energy (no E_nn)", avr.real(), "(au)", 12);
         print_utils::scalar(3, "RDM energy (no E_nn)", e_rdm.real(), "(au)", 12);
         print_utils::scalar(3, "RDM - MPO energy", e_rdm.real() - avr.real(), "(au)", 12);

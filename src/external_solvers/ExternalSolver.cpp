@@ -48,14 +48,18 @@ ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne
     this->multiplicity = multiplicity;
 }
 
-// Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use)
+// Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use).
+// Output: one block, the solver's own lines (also raw lines of an external library) between header and footer.
 void ExternalSolver::solve() {
+    mrcpp::Timer t_solve;
+    mrcpp::print::header(1, "CI solver: " + name());
     if (mrcpp::mpi::wrk_rank == 0) optimize();
     mpi_utils::sleepy_barrier();
     mpi_utils::bcast(this->energy);
     mpi_utils::bcast(this->energy_electronic);
     mpi_utils::bcast(this->restarted);
     bcast_results();
+    mrcpp::print::footer(1, t_solve, 2);
 }
 
 
