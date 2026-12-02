@@ -339,7 +339,7 @@ def write_lag_solver(user_dict):
 def write_external_solver(user_dict):
     ext_dict = user_dict["ExternalSolver"]
     if( ext_dict["method"].lower() != "chemtensor" ):
-        raise RuntimeError("External solver not recognized: " + ext_dict["name"])
+        raise RuntimeError("External solver not recognized: " + ext_dict["method"])
     solver_dict = {
         "max_vdim": ext_dict["max_vdim"],
         "num_sweeps": ext_dict["num_sweeps"],
