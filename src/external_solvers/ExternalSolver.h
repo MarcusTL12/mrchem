@@ -60,7 +60,8 @@ public:
     double get_electronic_energy() const { return this->energy_electronic; }
     int get_n_electrons() const { return this->Ne; }
     int get_multiplicity() const { return this->multiplicity; }
-    /** @brief The last solve() started from scratch (the energy can jump: not a converged step) */
+    /** @brief The CI problem changed in the last solve() (ChemTensor: new site order only, not other random starts);
+     *  the caller clears KAIN and the cycle cannot count as converged */
     bool was_restarted() const { return this->restarted; }
     // void set_precision(double p){this->prec=p;}
     bool is_real() const { return this->real; }
@@ -117,7 +118,7 @@ protected:
     double E_nn{};
     int Ne{};                       ///< total number of electrons
     int multiplicity{};             ///< spin multiplicity
-    bool restarted{false};          ///< set by optimize(): the CI problem changed (ChemTensor: new site order only); KAIN is cleared, the cycle cannot count as converged
+    bool restarted{false};          ///< set by optimize(), see was_restarted()
     bool real{true};                ///< real integrals and RDMs (stored as complex with zero imaginary part)
     double imag_threshold{1.0e-10}; ///< integrals with larger imaginary parts switch to the complex mode
 

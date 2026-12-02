@@ -222,7 +222,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
             mrcpp::print::separator(1, '-');
             print_utils::scalar(1, "Total energy", S.get_energy(), "(au)", 2 * pprec);
             print_utils::scalar(1, "Energy update", err_p, "(au)", pprec, true);
-            if (S.was_restarted()) print_utils::text(1, "CI solver restarted", "new CI problem: KAIN cleared, not converged");
+            if (S.was_restarted()) print_utils::text(1, "CI solver restarted", "new CI problem, KAIN cleared, cannot count as converged");
             mrcpp::print::separator(1, '=', 2);
         }
 
@@ -304,8 +304,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
     return json_out;
 }
 
-DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain, Timer &t_1e, Timer &t_2e, Timer &t_tot) {
-    t_tot.resume();
+DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain, Timer &t_1e, Timer &t_2e, Timer &t_terms) {
+    t_terms.resume();
 
     const int L = this->orbitals->size();
 
@@ -336,7 +336,7 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S,
     orbital_update_two_body(F, S, new_Phi);
     t_2e.stop();
 
-    t_tot.stop();
+    t_terms.stop();
 
     // apply Helmholtz kernel and update orbitals
     OrbitalVector new_orbitals = H(new_Phi);

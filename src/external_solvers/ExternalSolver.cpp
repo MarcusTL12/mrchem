@@ -91,7 +91,10 @@ void ExternalSolver::set_integrals(OrbitalVector &Phi) {
     if (this->real) {
         // the two-body integrals exist on the master only: it decides, all workers follow (collective)
         double max_imag = 0.0;
-        if (mrcpp::mpi::wrk_rank == 0) { max_imag = std::max(this->one_body_integrals->imag().cwiseAbs().maxCoeff(), Eigen::Tensor<double, 0>(this->two_body_integrals->imag().abs().maximum())()); }
+        if (mrcpp::mpi::wrk_rank == 0) {
+            const double max_imag_2 = Eigen::Tensor<double, 0>(this->two_body_integrals->imag().abs().maximum())();
+            max_imag = std::max(this->one_body_integrals->imag().cwiseAbs().maxCoeff(), max_imag_2);
+        }
         mpi_utils::bcast(max_imag);
         if (max_imag > this->imag_threshold) {
             println(0, "Complex integrals (max imaginary part " << max_imag << "): switching to complex mode");
