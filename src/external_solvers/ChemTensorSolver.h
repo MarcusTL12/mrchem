@@ -26,9 +26,9 @@
 #pragma once
 
 extern "C" {
-    struct dense_tensor;
-    struct mpo_assembly;
-    struct mps;
+struct dense_tensor;
+struct mpo_assembly;
+struct mps;
 }
 
 #include <string>
@@ -51,25 +51,24 @@ public:
     void set_tol_split(double tol_split) { this->tol_split = tol_split; }
 
     /** @brief Integrals (collective); site order and dense tensors on the master only */
-    void set_integrals(OrbitalVector &Phi);
-    /** @brief DMRG and RDMs on the master; energy and site order then on all workers. MPI: collective over the workers. */
-    void solve();
+    void set_integrals(OrbitalVector &Phi) override;
 
     const IntVector &get_site_order() const { return this->perm; }
     double get_site_order_cost() const { return this->perm_cost; }
     bool site_order_changed() const { return this->perm_changed; }
 
-    int get_mps_seed() const { return this->mps_seed; }
-    /** @brief Electronic energy of the last DMRG (the sweep energy, without E_nn) */
-    double get_electronic_energy() const { return this->energy_electronic; }
-    int get_n_electrons() const { return this->Ne; }
-    int get_multiplicity() const { return this->multiplicity; }
-    /** @brief Print the external solver and DMRG settings (the part of the Lagrangian parameter block below "External solver") */
-    void printParameters() const;
+    std::string name() const override { return "ChemTensor (two-site DMRG)"; }
+    /** @brief Print the DMRG settings (the part of the Lagrangian parameter block below "External solver") */
+    void printParameters() const override;
+    /** @brief Largest bond dimension of the final MPS (master only) */
+    void printResults() const override;
+    nlohmann::json cycle_json() const override;
+    nlohmann::json run_json() const override;
 
-    const int* get_bond_dimensions() const { return this->bond_dimensions.data(); }
-
+protected:
+    /** @brief DMRG and RDMs (master only); restarted = the site order changed */
     void optimize() override;
+    void bcast_results() override;
 
 private:
     friend class ChemTensorSolverTester; ///< unit tests (tests/external_solvers/chemtensor_solver.cpp)
@@ -85,10 +84,10 @@ private:
     std::shared_ptr<RowMajorTensor> two_body_integrals_rowmajor{};
     std::shared_ptr<RowMajorMatrixReal> one_body_integrals_rowmajor_real{};
     std::shared_ptr<RowMajorTensorReal> two_body_integrals_rowmajor_real{};
-    dense_tensor* tkin_tensor{};
-    dense_tensor* velec_tensor{};
-    mpo_assembly* assembly{};
-    mps* psi{};
+    dense_tensor *tkin_tensor{};
+    dense_tensor *velec_tensor{};
+    mpo_assembly *assembly{};
+    mps *psi{};
 
     int max_vdim;
     int num_sweeps;
@@ -97,9 +96,6 @@ private:
     bool energy_correction = true;
     bool start_from_previous_mps;
     int mps_seed{};
-    double energy_electronic{}; ///< last sweep energy of the DMRG, without E_nn
-    int Ne{};           ///< total number of electrons
-    int multiplicity{}; ///< spin multiplicity
 
     std::string site_order{"none"}; ///< order of the orbitals in the chain: none (input order) or fiedler
     bool reorder_every_iter{false}; ///< try to reorder at every cycle (otherwise only at the first one)

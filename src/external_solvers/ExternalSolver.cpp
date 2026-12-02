@@ -38,10 +38,22 @@ namespace mrchem {
 class FockBuilder;
 // class PoissonOperator;
 
-ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec){
+ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity){
     this->F = F;
     this->nucs = nucs;
     this->prec = prec;
+    this->Ne = Ne;
+    this->multiplicity = multiplicity;
+}
+
+// Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use)
+void ExternalSolver::solve() {
+    if (mrcpp::mpi::wrk_rank == 0) optimize();
+    mpi_utils::sleepy_barrier();
+    mpi_utils::bcast(this->energy);
+    mpi_utils::bcast(this->energy_electronic);
+    mpi_utils::bcast(this->restarted);
+    bcast_results();
 }
 
 

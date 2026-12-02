@@ -25,10 +25,13 @@
 
 #pragma once
 
+#include <string>
 #include <vector>
 
-#include "mrchem.h"
+#include <nlohmann/json.hpp>
+
 #include "chemistry/chemistry_utils.h"
+#include "mrchem.h"
 #include "qmfunctions/Orbital.h"
 #include "qmoperators/two_electron/FockBuilder.h"
 
@@ -38,34 +41,61 @@ namespace mrchem {
 
 class FockBuilder;
 
+/** @class ExternalSolver
+ *
+ * @brief Active-space (CI) solver of the Lagrangian MCSCF optimization: energy and 1-/2-RDMs from the integrals
+ *
+ * A solver implements optimize() (energy and RDMs on the master), name() and printParameters(); solver-specific
+ * output and JSON go through printResults(), cycle_json() and run_json(), extra data for all workers through
+ * bcast_results(). The generic code (LagrangianSolver, driver) only uses this interface.
+ */
 class ExternalSolver {
 public:
-    ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec);
+    ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity);
     virtual ~ExternalSolver() = default;
 
-    double get_energy() { return this->energy; }
+    double get_energy() const { return this->energy; }
     double get_nuclear_energy() const { return this->E_nn; }
+    /** @brief Electronic energy of the last solve() (without E_nn) */
+    double get_electronic_energy() const { return this->energy_electronic; }
+    int get_n_electrons() const { return this->Ne; }
+    int get_multiplicity() const { return this->multiplicity; }
+    /** @brief The last solve() started from scratch (the energy can jump: not a converged step) */
+    bool was_restarted() const { return this->restarted; }
     // void set_precision(double p){this->prec=p;}
     bool is_real() const { return this->real; }
     void set_real(bool real) { this->real = real; }
 
-    void set_integrals(OrbitalVector &Phi);
-    std::shared_ptr<ComplexMatrix> get_one_body_integrals() { return this->one_body_integrals; }
-    std::shared_ptr<ComplexTensorR4> get_two_body_integrals() { return this->two_body_integrals; }
-    std::shared_ptr<ComplexMatrix> get_one_rdm() { return this->one_rdm; }
-    std::shared_ptr<ComplexTensorR4> get_two_rdm() { return this->two_rdm; }
-    std::shared_ptr<ComplexMatrix> get_basis_change() { return this->basis_change; }
+    /** @brief One- and two-body integrals of the orbitals. MPI: collective; an override must call this and stay collective */
+    virtual void set_integrals(OrbitalVector &Phi);
+    /** @brief Run optimize() on the master; energies, restart flag and bcast_results() then on all workers.
+     * MPI: collective over the workers */
+    void solve();
+    std::shared_ptr<ComplexMatrix> get_one_body_integrals() const { return this->one_body_integrals; }
+    std::shared_ptr<ComplexTensorR4> get_two_body_integrals() const { return this->two_body_integrals; }
+    std::shared_ptr<ComplexMatrix> get_one_rdm() const { return this->one_rdm; }
+    std::shared_ptr<ComplexTensorR4> get_two_rdm() const { return this->two_rdm; }
+    std::shared_ptr<ComplexMatrix> get_basis_change() const { return this->basis_change; }
     /** @brief U_dE2(m,j,k,l) = sum_a basis_change(m,a) * two_rdm(a,j,k,l); available after calculate_helmholtz_coefficients() */
-    std::shared_ptr<ComplexTensorR4> get_U_dE2() { return this->U_dE2; }
-    std::shared_ptr<ComplexMatrix> get_lagrange_multipliers() { return this->lag_coeff; }
-    std::shared_ptr<DoubleVector> get_helmholtz_coefficients() { return this->helm_coeff; }
+    std::shared_ptr<ComplexTensorR4> get_U_dE2() const { return this->U_dE2; }
+    std::shared_ptr<ComplexMatrix> get_lagrange_multipliers() const { return this->lag_coeff; }
+    std::shared_ptr<DoubleVector> get_helmholtz_coefficients() const { return this->helm_coeff; }
 
     /** @brief Real parts of the diagonals of the Lagrange multipliers and the 1-RDM in the working orbital basis (before
      * the 1-RDM is diagonalized), saved by prepare_orbital_update() on the master for the output; empty on the other workers */
     const DoubleVector &get_lagrange_multiplier_diagonal() const { return this->lag_diag; }
     const DoubleVector &get_occupation_diagonal() const { return this->rdm_diag; }
 
-    virtual void optimize() = 0;
+    /** @brief Name of the method for the output, e.g. "ChemTensor (two-site DMRG)" */
+    virtual std::string name() const = 0;
+    /** @brief Solver settings (the part of the Lagrangian parameter block below the generic settings) */
+    virtual void printParameters() const = 0;
+    /** @brief Solver results in the final output block. Master only (no collectives) */
+    virtual void printResults() const {}
+    /** @brief Solver data of the current cycle (JSON) */
+    virtual nlohmann::json cycle_json() const { return nlohmann::json::object(); }
+    /** @brief Solver data of the whole run (JSON) */
+    virtual nlohmann::json run_json() const { return nlohmann::json::object(); }
 
     void calculate_lagrange_multipliers();
     void diagonalize_1rdm();
@@ -82,10 +112,14 @@ protected:
     FockBuilder F{};
     Nuclei nucs{};
     double prec{};
-    double energy{};
+    double energy{};            ///< total energy of the last solve() (with E_nn)
+    double energy_electronic{}; ///< electronic energy of the last solve() (without E_nn)
     double E_nn{};
-    bool real{true};  ///< real integrals and RDMs (stored as complex with zero imaginary part)
-    double imag_threshold{1.0e-10};  ///< integrals with larger imaginary parts switch to the complex mode
+    int Ne{};                       ///< total number of electrons
+    int multiplicity{};             ///< spin multiplicity
+    bool restarted{false};          ///< set by optimize(): the last solve started from scratch
+    bool real{true};                ///< real integrals and RDMs (stored as complex with zero imaginary part)
+    double imag_threshold{1.0e-10}; ///< integrals with larger imaginary parts switch to the complex mode
 
     std::shared_ptr<ComplexMatrix> one_body_integrals{};
     std::shared_ptr<ComplexTensorR4> two_body_integrals{};
@@ -101,6 +135,10 @@ protected:
     void set_one_body_integrals(OrbitalVector &Phi, MomentumOperator &P, NuclearOperator &V);
     void set_two_body_integrals(OrbitalVector &Phi);
 
+    /** @brief Energy and RDMs on the master (sets energy, energy_electronic, restarted, one_rdm, two_rdm) */
+    virtual void optimize() = 0;
+    /** @brief Broadcast further results of optimize() from the master to all workers (called by solve()) */
+    virtual void bcast_results() {}
     virtual void calculate_rdms() = 0;
 };
 

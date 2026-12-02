@@ -29,7 +29,6 @@
 
 #include "KAIN.h"
 #include "SCFSolver.h"
-#include "external_solvers/ChemTensorSolver.h"
 #include "external_solvers/ExternalSolver.h"
 #include "properties/SCFEnergy.h"
 
@@ -59,7 +58,7 @@ public:
     void set_force_complex(bool force_complex) { this->force_complex = force_complex; }
     void setLocalize(bool localize) { this->localize = localize; }
 
-    nlohmann::json optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver &S);
+    nlohmann::json optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S);
 
 protected:
     // std::string chkFile;  ///< Name of checkpoint file
@@ -72,14 +71,14 @@ protected:
     std::shared_ptr<OrbitalVector> orbitals{};
 
     void set_orbitals(OrbitalVector Phi);
-    void set_complex_orbitals(ChemTensorSolver &S);
+    void set_complex_orbitals(ExternalSolver &S);
     ComplexDouble coeff(ComplexDouble c) const { return this->real_orbitals ? ComplexDouble(c.real(), 0.0) : c; }
 
-    DoubleVector orbital_update(FockBuilder &F, ChemTensorSolver &S, std::shared_ptr<KAIN> kain);
-    void orbital_update_one_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi);
-    void orbital_update_two_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi);
+    DoubleVector orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain);
+    void orbital_update_one_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi);
+    void orbital_update_two_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi);
 
-    void printParameters(const ChemTensorSolver &S) const;
+    void printParameters(const ExternalSolver &S) const;
     void printOrbitals(const DoubleVector &multipliers, const DoubleVector &occupations, const DoubleVector &residuals, OrbitalVector &Phi) const;
 };
 

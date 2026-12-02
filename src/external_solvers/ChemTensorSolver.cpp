@@ -53,10 +53,8 @@ extern "C" {
 namespace mrchem {
 
 ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &nucs, int Ne, int spin, json dict_chemtensor)
-        : ExternalSolver(F, nucs, dict_chemtensor["prec"]) {
+        : ExternalSolver(F, nucs, dict_chemtensor["prec"], Ne, spin + 1) {
     this->qnum_sector = encode_quantum_number_pair(Ne, spin);
-    this->Ne = Ne;
-    this->multiplicity = spin + 1;
 
     this->max_vdim = dict_chemtensor["max_vdim"];
     this->num_sweeps = dict_chemtensor["num_sweeps"];
@@ -98,7 +96,7 @@ void ChemTensorSolver::printParameters() const {
     o_split << std::setprecision(5) << std::scientific << this->tol_split;
     o_tol << std::setprecision(5) << std::scientific << defaults.delta_en_tol;
 
-    print_utils::text(0, "External solver    ", "ChemTensor (two-site DMRG)");
+    print_utils::text(0, "External solver    ", name());
     print_utils::text(0, "Max bond dimension ", std::to_string(this->max_vdim));
     print_utils::text(0, "Max sweeps         ", std::to_string(this->num_sweeps));
     print_utils::text(0, "Lanczos iterations ", std::to_string(this->maxiter_lanczos));
@@ -191,26 +189,24 @@ void ChemTensorSolver::set_integrals(OrbitalVector &Phi) {
     }
 }
 
-// Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use), and the master borrows
-// the threads of the workers on its node, when the input asks for it (dmrg_threads > 0). The thread count is
-// restored before any collective.
-void ChemTensorSolver::solve() {
-    if (mrcpp::mpi::wrk_rank == 0) {
-        const int nt = mrcpp_get_num_threads();
-        const int nt_dmrg = (this->dmrg_threads > 0) ? this->dmrg_threads : nt;
-        if (nt_dmrg != nt) {
-            println(2, "DMRG threads: " << nt_dmrg << " (thread boost from " << nt << ")");
-            mrcpp::set_max_threads(nt_dmrg);
-        }
-        optimize();
-        if (nt_dmrg != nt) mrcpp::set_max_threads(nt);
-    }
-    mpi_utils::sleepy_barrier();
-    mpi_utils::bcast(this->energy);
-    mpi_utils::bcast(this->energy_electronic);
+void ChemTensorSolver::bcast_results() {
     mpi_utils::bcast(this->perm_changed);
     mpi_utils::bcast(this->perm);
     mpi_utils::bcast(this->perm_cost);
+}
+
+void ChemTensorSolver::printResults() const {
+    int max_bond = 0;
+    for (int d : this->bond_dimensions) max_bond = std::max(max_bond, d);
+    print_utils::text(0, "Bond dimension reached", std::to_string(max_bond), true);
+}
+
+nlohmann::json ChemTensorSolver::cycle_json() const {
+    return {{"site_order", std::vector<int>(this->perm.data(), this->perm.data() + this->perm.size())}, {"site_order_cost", this->perm_cost}};
+}
+
+nlohmann::json ChemTensorSolver::run_json() const {
+    return {{"mps_seed", this->mps_seed}};
 }
 
 /**
@@ -260,8 +256,17 @@ void ChemTensorSolver::update_site_order() {
     }
 }
 
+// The master borrows the threads of the workers on its node, when the input asks for it (dmrg_threads > 0);
+// the thread count is restored before any collective.
 void ChemTensorSolver::optimize() {
     if (!this->tkin_tensor || !this->velec_tensor) MSG_ABORT("Integrals not set.");
+    this->restarted = this->perm_changed;
+    const int nt = mrcpp_get_num_threads();
+    const int nt_dmrg = (this->dmrg_threads > 0) ? this->dmrg_threads : nt;
+    if (nt_dmrg != nt) {
+        println(2, "DMRG threads: " << nt_dmrg << " (thread boost from " << nt << ")");
+        mrcpp::set_max_threads(nt_dmrg);
+    }
 
     // free the assembly of the previous iteration before building a new one
     if (this->assembly)
@@ -330,6 +335,7 @@ void ChemTensorSolver::optimize() {
 
     // calculate RDMs
     calculate_rdms();
+    if (nt_dmrg != nt) mrcpp::set_max_threads(nt);
 }
 
 void ChemTensorSolver::calculate_rdms() {

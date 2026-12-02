@@ -87,14 +87,14 @@ void LagrangianSolver::set_orbitals(OrbitalVector Phi_n) {
 }
 
 /** @brief Switch to complex orbitals (and complex integrals and RDMs in the external solver) */
-void LagrangianSolver::set_complex_orbitals(ChemTensorSolver &S) {
+void LagrangianSolver::set_complex_orbitals(ExternalSolver &S) {
     this->real_orbitals = false;
     make_uniform_type(*this->orbitals, true);
     S.set_real(false);
 }
 
 /** @brief Print the parameter block of the calculation (print level 0) */
-void LagrangianSolver::printParameters(const ChemTensorSolver &S) const {
+void LagrangianSolver::printParameters(const ExternalSolver &S) const {
     std::stringstream o_iter, o_kain, o_thrs, o_prec;
     if (this->maxIter > 0)
         o_iter << this->maxIter;
@@ -136,7 +136,7 @@ void LagrangianSolver::printParameters(const ChemTensorSolver &S) const {
  * a Lagrangian optimization of the orbitals, where the constraint is the orthonormal
  * condition of the orbitals. The driver is used to compute the 1-2RDMs.
  */
-json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver &S) {
+json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S) {
     Timer t_tot;
     json json_out;
 
@@ -200,7 +200,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         converged = (nIter > 0) and checkConvergence(0.0, err_p);
         // a new site order restarts the DMRG from a random MPS: the energy can jump (it is not a converged step), and the old
         // KAIN updates came from the previous finite-M problem, so they are dropped to be safe
-        if (S.site_order_changed()) {
+        if (S.was_restarted()) {
             converged = false;
             if (kain) kain->clear();
         }
@@ -209,8 +209,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
         json_cycle["energy_terms"] = {{"E_el", S.get_electronic_energy()}, {"E_nuc", S.get_nuclear_energy()}, {"E_tot", S.get_energy()}};
         json_cycle["mo_residual"] = nIter > 0 ? json(this->error.back()) : json(nullptr); // norm of the update that gave these orbitals
         json_cycle["energy_update"] = err_p;
-        json_cycle["site_order"] = std::vector<int>(S.get_site_order().data(), S.get_site_order().data() + S.get_site_order().size());
-        json_cycle["site_order_cost"] = S.get_site_order_cost();
+        json_cycle.update(S.cycle_json());
         auto pprec = Printer::getPrecision();
         if (plevel < 1) printConvergenceRow(nIter);
         if (plevel >= 1) {
@@ -283,17 +282,17 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ChemTensorSolver 
     printConvergence(converged, "Total energy");
     reset();
 
-    json_out["external_solver"] = {{"mps_seed", S.get_mps_seed()},
-                                   {"active_orbitals", this->orbitals->size()},
-                                   {"electrons", S.get_n_electrons()},
-                                   {"multiplicity", S.get_multiplicity()},
-                                   {"complex_switch_cycle", complex_cycle >= 0 ? json(complex_cycle) : json(nullptr)}};
+    json_out["external_solver"] = S.run_json();
+    json_out["external_solver"].update({{"active_orbitals", this->orbitals->size()},
+                                        {"electrons", S.get_n_electrons()},
+                                        {"multiplicity", S.get_multiplicity()},
+                                        {"complex_switch_cycle", complex_cycle >= 0 ? json(complex_cycle) : json(nullptr)}});
     json_out["wall_time"] = t_tot.elapsed();
     json_out["converged"] = converged;
     return json_out;
 }
 
-DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ChemTensorSolver &S, std::shared_ptr<KAIN> kain) {
+DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain) {
     mrcpp::print::header(3, "Computing orbital update", 0, '-');
     Timer t_tot, t_1e(false), t_2e(false);
 
@@ -348,7 +347,7 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ChemTensorSolver &
     return errors;
 }
 
-void LagrangianSolver::orbital_update_one_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi) {
+void LagrangianSolver::orbital_update_one_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi) {
     const int L = this->orbitals->size();
     NuclearOperator &V = *(F.getNuclearOperator());
     ComplexMatrix &lag_coeff = *(S.get_lagrange_multipliers());
@@ -370,7 +369,7 @@ void LagrangianSolver::orbital_update_one_body(FockBuilder &F, ChemTensorSolver 
     new_Phi = orbital::add(1.0, V_phi, 1.0, rotated);
 }
 
-void LagrangianSolver::orbital_update_two_body(FockBuilder &F, ChemTensorSolver &S, OrbitalVector &new_Phi) {
+void LagrangianSolver::orbital_update_two_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi) {
     lagrangian::update_two_body(this->prec, this->threshold, this->real_orbitals, *this->orbitals, *S.get_one_rdm(), *S.get_U_dE2(), new_Phi);
 }
 

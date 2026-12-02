@@ -51,6 +51,7 @@ public:
     }
     static void force_perm(ChemTensorSolver &S, const IntVector &p) { S.perm = p; }
     static const IntVector &perm(const ChemTensorSolver &S) { return S.perm; }
+    static void optimize(ChemTensorSolver &S) { S.optimize(); }
 };
 } // namespace mrchem
 
@@ -143,7 +144,7 @@ Result run(const Ham &H, const std::string &order, int vdim, bool real, const In
     ChemTensorSolver S(fx.Phi, fx.F, fx.nucs, Ne, 0, make_dict(order, vdim));
     if (force) Tester::force_perm(S, *force);
     Tester::set_integrals(S, H.h, H.g, real);
-    S.optimize();
+    Tester::optimize(S);
     return {S.get_energy(), *S.get_one_rdm(), *S.get_two_rdm(), Tester::perm(S)};
 }
 
@@ -308,10 +309,10 @@ TEST_CASE("ChemTensorSolver: warm start is not used after a reorder", "[chemtens
     Fixture fx1;
     ChemTensorSolver S1(fx1.Phi, fx1.F, fx1.nucs, 6, 0, make_dict("fiedler", vdim, true, 0.1, true));
     Tester::set_integrals(S1, H.h, H.g, true);
-    S1.optimize();
+    Tester::optimize(S1);
     Tester::set_integrals(S1, H2.h, H2.g, true);
     REQUIRE(S1.site_order_changed());
-    S1.optimize();
+    Tester::optimize(S1);
     const double E1 = S1.get_energy();
 
     // fresh solver with the final order of S1: same seeded random start
@@ -319,7 +320,7 @@ TEST_CASE("ChemTensorSolver: warm start is not used after a reorder", "[chemtens
     ChemTensorSolver S2(fx2.Phi, fx2.F, fx2.nucs, 6, 0, make_dict("fiedler", vdim, false, 0.1, false));
     Tester::force_perm(S2, Tester::perm(S1));
     Tester::set_integrals(S2, H2.h, H2.g, true);
-    S2.optimize();
+    Tester::optimize(S2);
     REQUIRE(std::abs(E1 - S2.get_energy()) < 1.0e-10);
 }
 

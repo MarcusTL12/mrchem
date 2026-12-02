@@ -1109,7 +1109,7 @@ namespace {
  * computed here, plus the Lagrangian energy and the natural occupations). The occupations are the eigenvalues of the
  * final 1-RDM, computed on the master (no collectives; the matrix is only read).
  */
-json print_lagrangian_results(const Molecule &mol, ChemTensorSolver &S) {
+json print_lagrangian_results(const Molecule &mol, const ExternalSolver &S) {
     print_utils::headline(0, "Printing Lagrangian Results");
     mol.printGeometry();
 
@@ -1125,11 +1125,9 @@ json print_lagrangian_results(const Molecule &mol, ChemTensorSolver &S) {
     mrcpp::print::separator(0, '=', 2);
 
     std::vector<double> occupations;
-    int max_bond = 0;
     if (mrcpp::mpi::wrk_rank == 0 and S.get_one_rdm()) {
         Eigen::SelfAdjointEigenSolver<ComplexMatrix> es(*S.get_one_rdm(), Eigen::EigenvaluesOnly);
         for (int i = es.eigenvalues().size() - 1; i >= 0; i--) occupations.push_back(es.eigenvalues()(i)); // descending
-        for (int l = 0; l <= static_cast<int>(S.get_site_order().size()); l++) max_bond = std::max(max_bond, S.get_bond_dimensions()[l]);
     }
     if (not occupations.empty()) {
         const int w0 = mrcpp::Printer::getWidth() - 1;
@@ -1147,7 +1145,7 @@ json print_lagrangian_results(const Molecule &mol, ChemTensorSolver &S) {
         }
         mrcpp::print::separator(0, '-');
         print_utils::scalar(0, "Sum of occupations", sum, "", 2 * pprec);
-        print_utils::text(0, "Bond dimension reached", std::to_string(max_bond), true);
+        S.printResults(); // solver-specific results (master only)
         mrcpp::print::separator(0, '=', 2);
     }
 
