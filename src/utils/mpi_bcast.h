@@ -66,7 +66,7 @@ bool allreduce_or(bool x, MPI_Comm comm = mrcpp::mpi::comm_wrk);
 
 /** @brief Barrier that waits with little CPU use (MPI_Ibarrier, then MPI_Test with short sleeps).
  *
- * Used after a master-only region (the DMRG), so that the waiting workers free their cores for the master's
+ * Used after a master-only region (the CI solver), so that the waiting workers free their cores for the master's
  * threads instead of busy-polling inside the next collective.
  */
 void sleepy_barrier(MPI_Comm comm = mrcpp::mpi::comm_wrk);

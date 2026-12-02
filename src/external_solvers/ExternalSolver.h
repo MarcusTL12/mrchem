@@ -86,9 +86,9 @@ public:
     const DoubleVector &get_lagrange_multiplier_diagonal() const { return this->lag_diag; }
     const DoubleVector &get_occupation_diagonal() const { return this->rdm_diag; }
 
-    /** @brief Name of the method for the output, e.g. "ChemTensor (two-site DMRG)" */
+    /** @brief Name of the method for the output ("CI solver" line of the parameter block) */
     virtual std::string name() const = 0;
-    /** @brief Solver settings (the part of the Lagrangian parameter block below the generic settings) */
+    /** @brief Solver settings (the part of the Lagrangian parameter block below the "CI solver" line) */
     virtual void printParameters() const = 0;
     /** @brief Solver results in the final output block. Master only (no collectives) */
     virtual void printResults() const {}

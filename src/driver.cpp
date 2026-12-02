@@ -1162,11 +1162,11 @@ json print_lagrangian_results(const Molecule &mol, const ExternalSolver &S) {
 /** @brief Run Lagrangian SCF calculation
  *
  * This function will run the Lagrangian SCF orbitals optimization
- * with an external DMRG solver. Returns a JSON record of the calculation.
+ * (MCSCF) with a CI solver for the active space. Returns a JSON record of the calculation.
  * 
  */
 json driver::lag::run(const json &json_lag, Molecule &mol) {
-    print_utils::headline(0, "Computing Lagrangian (DMRG-CASSCF) orbital optimization");
+    print_utils::headline(0, "Computing Lagrangian MCSCF orbital optimization");
     json json_out = {{"success", true}};
 
     int norbs = json_lag["n_orbitals"];
@@ -1199,13 +1199,13 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     }
 
     ///////////////////////////////////////////////////////////
-    /////////////////   Building DMRG Driver   ////////////////
+    //////////////////   Building CI Solver   /////////////////
     ///////////////////////////////////////////////////////////
     mrchem::Nuclei nucs = mol.getNuclei();
     int Ne = mol.getNElectrons(); // total electrons
     int spin = mol.getMultiplicity()-1; // spin = multiplicity-1
     const auto &json_chemtensor = json_lag["external_solver"];
-    ChemTensorSolver dmrg_solver(mol.getOrbitals(), F, nucs, Ne, spin, json_chemtensor);
+    ChemTensorSolver ci_solver(mol.getOrbitals(), F, nucs, Ne, spin, json_chemtensor);
     
     ///////////////////////////////////////////////////////////
     //////////////   Building Lagrangian Solver   /////////////
@@ -1224,9 +1224,9 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     solver.setLocalize(localize);
     solver.setHistory(kain);
 
-    json_out["lag_solver"] = solver.optimize(mol, F, dmrg_solver);
+    json_out["lag_solver"] = solver.optimize(mol, F, ci_solver);
     json_out["success"] = json_out["lag_solver"]["converged"];
-    json_out["properties"] = print_lagrangian_results(mol, dmrg_solver);
+    json_out["properties"] = print_lagrangian_results(mol, ci_solver);
 
     return json_out;
 }

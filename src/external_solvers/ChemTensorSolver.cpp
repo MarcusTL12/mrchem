@@ -96,7 +96,6 @@ void ChemTensorSolver::printParameters() const {
     o_split << std::setprecision(5) << std::scientific << this->tol_split;
     o_tol << std::setprecision(5) << std::scientific << defaults.delta_en_tol;
 
-    print_utils::text(0, "External solver    ", name());
     print_utils::text(0, "Max bond dimension ", std::to_string(this->max_vdim));
     print_utils::text(0, "Max sweeps         ", std::to_string(this->num_sweeps));
     print_utils::text(0, "Lanczos iterations ", std::to_string(this->maxiter_lanczos));

@@ -111,7 +111,7 @@ void LagrangianSolver::printParameters(const ExternalSolver &S) const {
     o_prec << std::setprecision(5) << std::scientific << this->prec;
 
     mrcpp::print::separator(0, '~');
-    print_utils::text(0, "Calculation        ", "Lagrangian (DMRG-CASSCF) orbital optimization");
+    print_utils::text(0, "Calculation        ", "Lagrangian MCSCF orbital optimization");
     print_utils::text(0, "Active orbitals    ", std::to_string(this->orbitals->size()));
     print_utils::text(0, "Electrons          ", std::to_string(S.get_n_electrons()));
     print_utils::text(0, "Multiplicity       ", std::to_string(S.get_multiplicity()));
@@ -122,6 +122,8 @@ void LagrangianSolver::printParameters(const ExternalSolver &S) const {
     print_utils::text(0, "KAIN solver        ", o_kain.str());
     print_utils::text(0, "Localization       ", this->localize ? "Start and first two cycles" : "Off");
     print_utils::text(0, "Precision          ", o_prec.str());
+    mrcpp::print::separator(0, '-');
+    print_utils::text(0, "CI solver          ", S.name());
     S.printParameters();
     mrcpp::print::separator(0, '~', 2);
 }
@@ -178,7 +180,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
         mrcpp::print::header(1, o_header.str(), 0, '#');
         Timer t_scf;
 
-        // set integrals, run DMRG and calculate RDMS
+        // set integrals, run the CI solver (energy and RDMs)
         Timer t_int;
         S.set_integrals(*this->orbitals);
         // the external solver switches to the complex mode if the integrals are complex
@@ -188,9 +190,9 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
             println(1, " The integrals are complex: switched to complex orbitals in cycle " << nIter);
         }
         t_int.stop();
-        Timer t_dmrg;
-        S.solve(); // DMRG on the master; all workers continue with the master's energy and site order
-        t_dmrg.stop();
+        Timer t_ci;
+        S.solve(); // CI solver on the master; all workers continue with its energy
+        t_ci.stop();
 
         // check if converged (before the update, so that orbitals and last energy match)
         // NOTE: no orbital threshold, convergence only on the energy
@@ -198,8 +200,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
         this->error.push_back(errors.norm()); // 2-norm of the orbital update that gave these orbitals (as the SCF residual)
         double err_p = getUpdate(this->property, this->property.size(), true);
         converged = (nIter > 0) and checkConvergence(0.0, err_p);
-        // a new site order restarts the DMRG from a random MPS: the energy can jump (it is not a converged step), and the old
-        // KAIN updates came from the previous finite-M problem, so they are dropped to be safe
+        // a restarted CI solver (e.g. a new site order in the DMRG) starts from scratch: the energy can jump (it is not a
+        // converged step), and the old KAIN updates came from the previous problem, so they are dropped to be safe
         if (S.was_restarted()) {
             converged = false;
             if (kain) kain->clear();
@@ -233,7 +235,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
 
         // table of the working orbitals (the update below changes them); the master holds all the data
         if (plevel >= 2 and mrcpp::mpi::wrk_rank == 0) {
-            const auto rdm1 = S.get_one_rdm(); // set on the master after every DMRG
+            const auto rdm1 = S.get_one_rdm(); // set on the master after every solve()
             const DoubleVector occupations = updated ? S.get_occupation_diagonal() : (rdm1 ? DoubleVector(rdm1->real().diagonal()) : DoubleVector());
             // the last cycle has no update: its orbitals have no multipliers; cycle 0 has no residuals
             printOrbitals(updated ? S.get_lagrange_multiplier_diagonal() : DoubleVector(), occupations, nIter > 0 ? errors : DoubleVector(), *this->orbitals);
@@ -254,11 +256,11 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
             t_upd.stop();
         }
 
-        // phases: integrals = set_integrals, DMRG = solve() including the barrier, update = orbital_update and Loewdin
+        // phases: integrals = set_integrals, CI solver = solve() including the barrier, update = orbital_update and Loewdin
         if (plevel >= 2) {
             mrcpp::print::header(2, "Cycle timings");
             mrcpp::print::time(2, "Integrals", t_int);
-            mrcpp::print::time(2, "DMRG", t_dmrg);
+            mrcpp::print::time(2, "CI solver", t_ci);
             if (updated) mrcpp::print::time(2, "Orbital update", t_upd);
             mrcpp::print::separator(2, '=', 2);
         }

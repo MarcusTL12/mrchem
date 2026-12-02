@@ -58,7 +58,7 @@ public:
     bool site_order_changed() const { return this->perm_changed; }
 
     std::string name() const override { return "ChemTensor (two-site DMRG)"; }
-    /** @brief Print the DMRG settings (the part of the Lagrangian parameter block below "External solver") */
+    /** @brief Print the DMRG settings (the part of the Lagrangian parameter block below "CI solver") */
     void printParameters() const override;
     /** @brief Largest bond dimension of the final MPS (master only) */
     void printResults() const override;

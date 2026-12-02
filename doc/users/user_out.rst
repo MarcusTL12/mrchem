@@ -5,19 +5,22 @@ User output file
 ----------------
 
 
-Lagrangian (DMRG-CASSCF) calculations
--------------------------------------
+Lagrangian MCSCF calculations
+-----------------------------
 
-The Lagrangian orbital optimization prints a parameter block, then one line per cycle in the same convergence table as
-the SCF (``Total energy``, ``Update`` and the orbital residual), and a final block with the Lagrangian energy, the
-natural occupations and the bond dimension reached. The orbital residual of cycle 0 is a placeholder (the norm of a
-vector of ones); it is measured before the Löwdin step and the localization. The print level adds details:
+The Lagrangian MCSCF orbital optimization alternates a CI solver for the active space (energy and 1-/2-RDMs) with an
+orbital update. The CI solver is set in the ``ExternalSolver`` input section; at present it is ChemTensor (two-site
+DMRG). The output prints a parameter block (generic settings, then ``CI solver`` and its own settings), then one line
+per cycle in the same convergence table as the SCF (``Total energy``, ``Update`` and the orbital residual), and a final
+block with the Lagrangian energy, the natural occupations and the results of the CI solver (for ChemTensor: the bond
+dimension reached). The orbital residual of cycle 0 is a placeholder (the norm of a vector of ones); it is measured
+before the Löwdin step and the localization. The print level adds details:
 
-* ``print_level = 1``: the energy of every cycle (electronic, nuclear, total, update), the site order, the basic DMRG
-  lines (sweep energies, bond dimensions) and the memory use.
-* ``print_level = 2``: the DMRG sweep timings, the table of the working orbitals (node count, Lagrange multiplier,
-  occupation, residual; the multiplier is ``-`` in the last cycle) and the timings of the phases of a cycle (integrals,
-  DMRG, orbital update).
+* ``print_level = 1``: the energy of every cycle (electronic, nuclear, total, update), the CI solver's summary (for
+  ChemTensor: the site order, sweep energies and bond dimensions) and the memory use.
+* ``print_level = 2``: the CI solver's timings (ChemTensor: sweep timings), the table of the working orbitals (node
+  count, Lagrange multiplier, occupation, residual; the multiplier is ``-`` in the last cycle) and the timings of the
+  phases of a cycle (integrals, CI solver, orbital update).
 * ``print_level = 3``: the table of the pair loop of the two-electron orbital update (pairs, workers, imbalance, times).
 
 The JSON output has a ``lag_calculation`` record instead of ``scf_calculation`` (see ``schema_output.json``); the
