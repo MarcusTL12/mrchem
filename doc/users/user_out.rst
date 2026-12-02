@@ -23,6 +23,15 @@ before the Löwdin step and the localization. The print level adds details:
   phases of a cycle (integrals, CI solver, orbital update).
 * ``print_level = 3``: the table of the pair loop of the two-electron orbital update (pairs, workers, imbalance, times).
 
+From print level 1 every cycle is a ``#``-framed section made of flat blocks (``=`` header and footer, never nested),
+each printed only at the level of its content: ``One-electron integrals`` (level 2), ``Computing two electron
+integrals`` (level 3), ``Site order (Fiedler)`` (ChemTensor with ``site_order = fiedler``), ``CI solver: <name>``,
+``Lagrangian energy``, the orbital table, ``Orbital update: two-electron`` (level 3), ``Applying Helmholtz
+operators``, ``Orbital update`` (level 2), ``Cycle timings`` and ``Memory usage``. The ``CI solver`` block holds the
+solver's own output unchanged (for ChemTensor its log lines, printed by the C library), then after a ``-`` line the
+checks of the solver (level 3, for ChemTensor the MPO and RDM energies), and its wall time. With ``print_mpi = true``
+the ChemTensor lines go to the terminal of the master instead of its per-rank file.
+
 The JSON output has a ``lag_calculation`` record instead of ``scf_calculation`` (see ``schema_output.json``); the
 ``properties`` record holds ``lagrangian_energy`` and ``natural_occupations`` instead of ``scf_energy`` and
 ``orbital_energies``. The ``lag_solver`` record has the generic data of the run (active orbitals, electrons, multiplicity,
