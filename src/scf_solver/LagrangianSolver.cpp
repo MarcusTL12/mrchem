@@ -31,12 +31,12 @@
 
 #include "HelmholtzVector.h"
 #include "chemistry/Molecule.h"
+#include "lagrangian_utils.h"
 #include "qmfunctions/Orbital.h"
 #include "qmfunctions/density_utils.h"
 #include "qmfunctions/orbital_utils.h"
 #include "qmoperators/one_electron/NuclearOperator.h"
 #include "qmoperators/two_electron/FockBuilder.h"
-#include "lagrangian_utils.h"
 #include "qmoperators/two_electron/two_electron_utils.h"
 #include "utils/mpi_bcast.h"
 #include "utils/print_utils.h"
@@ -255,6 +255,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
                 for (auto &phi : *this->orbitals)
                     if (phi.iscomplex()) MSG_ABORT("Complex orbital in the real mode");
             t_upd.stop();
+            mrcpp::print::footer(2, t_upd, 2); // closes the "Orbital update" block of orbital_update()
         }
 
         // phases: integrals = set_integrals, CI solver = solve() including the barrier, update = orbital_update and Loewdin
@@ -296,7 +297,6 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
 }
 
 DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain) {
-    mrcpp::print::header(3, "Computing orbital update", 0, '-');
     Timer t_tot, t_1e(false), t_2e(false);
 
     const int L = this->orbitals->size();
@@ -330,11 +330,6 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S,
 
     t_tot.stop();
 
-    mrcpp::print::time(3, "Time 1e terms", t_1e);
-    mrcpp::print::time(3, "Time 2e terms", t_2e);
-    mrcpp::print::time(3, "Time updating orbitals", t_tot);
-    mrcpp::print::separator(3, '-');
-
     // apply Helmholtz kernel and update orbitals
     OrbitalVector new_orbitals = H(new_Phi);
     // rotate back to the old basis: phi_n = sum_p conj(U(p,n)) chi_p (rotate multiplies from the right: Psi_i = sum_j M(j,i) Phi_j)
@@ -347,6 +342,12 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S,
 
     DoubleVector errors = orbital::get_norms(diff_orbitals);
     (*this->orbitals) = new_orbitals;
+
+    // "Orbital update" block (after the Helmholtz block); the caller adds the Loewdin step and the footer
+    mrcpp::print::header(2, "Orbital update");
+    mrcpp::print::time(3, "Time 1e terms", t_1e);
+    mrcpp::print::time(3, "Time 2e terms", t_2e);
+    mrcpp::print::time(3, "Time updating orbitals", t_tot);
     return errors;
 }
 

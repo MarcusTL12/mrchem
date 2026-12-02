@@ -256,7 +256,7 @@ void update_two_body(double prec, double threshold, bool real_orbitals, OrbitalV
         mrcpp::mpi::allreduce_vector(t, mrcpp::mpi::comm_wrk); // collective
         const char *name[3] = {"Potentials", "Products", "Reduction"};
         if (mrcpp::Printer::getPrintLevel() >= 3) {
-            mrcpp::print::header(3, "Two-electron orbital update");
+            mrcpp::print::header(3, "Orbital update: two-electron");
             print_utils::text(3, "Pairs / workers", std::to_string(ip) + " / " + std::to_string(P));
             print_utils::text(3, "Block size / blocks", std::to_string(B) + " / " + std::to_string((L + B - 1) / B));
             mrcpp::print::separator(3, '-');
