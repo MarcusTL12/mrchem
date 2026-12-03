@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
     const auto &mol_inp = json_inp["molecule"];
     const auto &scf_inp = json_inp["scf_calculation"];
     const auto &rsp_inp = json_inp["rsp_calculations"];
-    const auto &lag_inp = json_inp["lag_calculations"];
+    const auto &lag_inp = json_inp["mcscf_calculation"];
     const auto &con_inp = json_inp["constants"];
     const auto &geopt_inp = json_inp["geom_opt"];
 
@@ -73,7 +73,7 @@ int main(int argc, char **argv) {
         json_out = optimize_positions(scf_inp, mol_inp, geopt_inp, json_inp["printer"]["file_name"]);
         mrcpp::mpi::barrier(mrcpp::mpi::comm_wrk);
     
-    }else if(lag_inp.contains("lag_solver")) {
+    }else if(lag_inp.contains("mcscf_solver")) {
         Molecule mol;
         driver::init_molecule(mol_inp, mol);
         auto lag_out = driver::lag::run(lag_inp, mol);
@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
         // the final results record; after an early failure only the molecule
         json_out["properties"] = lag_out.contains("properties") ? lag_out["properties"] : mol.json();
         lag_out.erase("properties");
-        json_out["lag_calculation"] = lag_out;
+        json_out["mcscf_calculation"] = lag_out;
         // Global success field: true if the Lagrangian optimization succeeded
         json_out["success"] = lag_out["success"];
     

@@ -88,8 +88,8 @@
 #include "environment/Permittivity.h"
 #include "properties/hirshfeld/HirshfeldPartition.h"
 #include "surface_forces/SurfaceForce.h"
-#include "external_solvers/ExternalSolver.h"
-#include "external_solvers/ChemTensorSolver.h"
+#include "ci_solvers/CISolver.h"
+#include "ci_solvers/ChemTensorSolver.h"
 
 #include "pseudopotential/projectorOperator.h"
 #include "pseudopotential/pseudopotential.h"
@@ -1109,7 +1109,7 @@ namespace {
  * computed here, plus the Lagrangian energy and the natural occupations). The occupations are the eigenvalues of the
  * final 1-RDM, computed on the master (no collectives; the matrix is only read).
  */
-json print_lagrangian_results(const Molecule &mol, const ExternalSolver &S) {
+json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
     print_utils::headline(0, "Printing Lagrangian Results");
     mol.printGeometry();
 
@@ -1153,7 +1153,7 @@ json print_lagrangian_results(const Molecule &mol, const ExternalSolver &S) {
     json_props.erase("scf_energy");
     json_props.erase("orbital_energies");
     json_props.erase("orbital_positions");
-    json_props["lagrangian_energy"] = {{"E_el", E_el}, {"E_nuc", E_nuc}, {"E_tot", E_tot}};
+    json_props["mcscf_energy"] = {{"E_el", E_el}, {"E_nuc", E_nuc}, {"E_tot", E_tot}};
     json_props["natural_occupations"] = occupations;
     return json_props;
 }
@@ -1199,18 +1199,18 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     mrchem::Nuclei nucs = mol.getNuclei();
     int Ne = mol.getNElectrons(); // total electrons
     int spin = mol.getMultiplicity()-1; // spin = multiplicity-1
-    const auto &json_chemtensor = json_lag["external_solver"];
+    const auto &json_chemtensor = json_lag["ci_solver"];
     ChemTensorSolver ci_solver(mol.getOrbitals(), F, nucs, Ne, spin, json_chemtensor);
     
     ///////////////////////////////////////////////////////////
     //////////////   Building Lagrangian Solver   /////////////
     ///////////////////////////////////////////////////////////
-    auto max_iter = json_lag["lag_solver"]["max_iter"];
-    auto prec = json_lag["lag_solver"]["prec"];
-    auto energy_thrs = json_lag["lag_solver"]["energy_thrs"];
-    auto force_complex = json_lag["lag_solver"]["force_complex"];
-    auto localize = json_lag["lag_solver"]["localize"];
-    auto kain = json_lag["lag_solver"]["kain"];
+    auto max_iter = json_lag["mcscf_solver"]["max_iter"];
+    auto prec = json_lag["mcscf_solver"]["prec"];
+    auto energy_thrs = json_lag["mcscf_solver"]["energy_thrs"];
+    auto force_complex = json_lag["mcscf_solver"]["force_complex"];
+    auto localize = json_lag["mcscf_solver"]["localize"];
+    auto kain = json_lag["mcscf_solver"]["kain"];
 
     LagrangianSolver solver(prec);
     solver.setMaxIterations(max_iter);
@@ -1219,8 +1219,8 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     solver.setLocalize(localize);
     solver.setHistory(kain);
 
-    json_out["lag_solver"] = solver.optimize(mol, F, ci_solver);
-    json_out["success"] = json_out["lag_solver"]["converged"];
+    json_out["mcscf_solver"] = solver.optimize(mol, F, ci_solver);
+    json_out["success"] = json_out["mcscf_solver"]["converged"];
     json_out["properties"] = print_lagrangian_results(mol, ci_solver);
 
     return json_out;

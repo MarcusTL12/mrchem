@@ -17,7 +17,7 @@ SCF {
   guess_prec = 1e-4
 }
 
-Lagrangian {
+MCSCF {
   run = true
   max_iter = 3
   n_orbitals = 4
@@ -26,13 +26,13 @@ Lagrangian {
   force_complex = true
 }
 
-ExternalSolver {
+CISolver {
   method = chemtensor
   mps_seed = 12345
-  max_vdim = 1000
-  num_sweeps = 6
-  maxiter_lanczos = 25
-  tol_split = 1.0e-9
+  max_bond_dim = 1000
+  max_sweeps = 6
+  max_lanczos_iter = 25
+  split_tol = 1.0e-9
 }
 
 MPI {

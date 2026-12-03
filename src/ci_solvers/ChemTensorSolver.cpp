@@ -53,13 +53,13 @@ extern "C" {
 namespace mrchem {
 
 ChemTensorSolver::ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &nucs, int Ne, int spin, json dict_chemtensor)
-        : ExternalSolver(F, nucs, dict_chemtensor["prec"], Ne, spin + 1) {
+        : CISolver(F, nucs, dict_chemtensor["prec"], Ne, spin + 1) {
     this->qnum_sector = encode_quantum_number_pair(Ne, spin);
 
-    this->max_vdim = dict_chemtensor["max_vdim"];
-    this->num_sweeps = dict_chemtensor["num_sweeps"];
-    this->maxiter_lanczos = dict_chemtensor["maxiter_lanczos"];
-    this->tol_split = dict_chemtensor["tol_split"];
+    this->max_vdim = dict_chemtensor["max_bond_dim"];
+    this->num_sweeps = dict_chemtensor["max_sweeps"];
+    this->maxiter_lanczos = dict_chemtensor["max_lanczos_iter"];
+    this->tol_split = dict_chemtensor["split_tol"];
     this->start_from_previous_mps = dict_chemtensor["start_from_previous_mps"];
     this->site_order = dict_chemtensor["site_order"];
     if (this->site_order != "none" and this->site_order != "fiedler") MSG_ABORT("Unknown site_order: " << this->site_order);
@@ -180,7 +180,7 @@ void ChemTensorSolver::set_dense_tensors() {
 }
 
 void ChemTensorSolver::set_integrals(OrbitalVector &Phi) {
-    ExternalSolver::set_integrals(Phi); // collective
+    CISolver::set_integrals(Phi); // collective
     // the DMRG runs on the master only (solve()): only it needs the site order and the dense tensors
     if (mrcpp::mpi::wrk_rank == 0) {
         update_site_order();

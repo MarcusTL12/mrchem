@@ -31,8 +31,8 @@
 
 #include <MRCPP/Printer>
 
-#include "external_solvers/ChemTensorSolver.h"
-#include "external_solvers/fiedler_utils.h"
+#include "ci_solvers/ChemTensorSolver.h"
+#include "ci_solvers/fiedler_utils.h"
 #include "qmfunctions/Orbital.h"
 #include "qmoperators/two_electron/FockBuilder.h"
 
@@ -113,10 +113,10 @@ Ham make_ham(int N, const IntVector &lab, bool cplx, unsigned seed) {
 
 json make_dict(const std::string &order, int vdim, bool every = false, double thrs = 0.1, bool warm = false) {
     return {{"prec", 1e-6},
-            {"max_vdim", vdim},
-            {"num_sweeps", 12},
-            {"maxiter_lanczos", 40},
-            {"tol_split", 1e-14},
+            {"max_bond_dim", vdim},
+            {"max_sweeps", 12},
+            {"max_lanczos_iter", 40},
+            {"split_tol", 1e-14},
             {"start_from_previous_mps", warm},
             {"site_order", order},
             {"reorder_every_iter", every},

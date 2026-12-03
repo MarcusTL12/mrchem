@@ -27,20 +27,20 @@
       "subspace_tolerance": 0.001,
       "use_previous_guess": false
     },
-    "lag_calculations": {
-      "external_solver": {
+    "mcscf_calculation": {
+      "ci_solver": {
         "dmrg_threads": 0,
-        "max_vdim": 1000,
-        "maxiter_lanczos": 25,
+        "max_bond_dim": 1000,
+        "max_lanczos_iter": 25,
         "mps_seed": 12345,
-        "num_sweeps": 6,
+        "max_sweeps": 6,
         "prec": 0.0001,
         "reorder_every_iter": false,
         "reorder_thrs": 0.1,
         "site_order": "none",
         "site_order_source": "exchange",
         "start_from_previous_mps": true,
-        "tol_split": 1e-09
+        "split_tol": 1e-09
       },
       "fock_operator": {
         "generic_two_orbitals_operator": {
@@ -84,7 +84,7 @@
         "xc_library": "xcfun",
         "zeta": 0
       },
-      "lag_solver": {
+      "mcscf_solver": {
         "checkpoint": false,
         "energy_thrs": 0.0001,
         "file_chk": "checkpoint/phi_scf",
@@ -232,8 +232,8 @@
     "schema_version": 1
   },
   "output": {
-    "lag_calculation": {
-      "lag_solver": {
+    "mcscf_calculation": {
+      "mcscf_solver": {
         "active_orbitals": 4,
         "ci_solver": {
           "details": {
@@ -340,7 +340,7 @@
           ]
         }
       ],
-      "lagrangian_energy": {
+      "mcscf_energy": {
         "E_el": -1.8741758719198598,
         "E_nuc": 0.7141392859422859,
         "E_tot": -1.1600365859775739

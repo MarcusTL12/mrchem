@@ -29,7 +29,7 @@
 
 #include "KAIN.h"
 #include "SCFSolver.h"
-#include "external_solvers/ExternalSolver.h"
+#include "ci_solvers/CISolver.h"
 #include "properties/SCFEnergy.h"
 
 using PoissonOperator = mrcpp::PoissonOperator;
@@ -41,7 +41,7 @@ using PoissonOperator_p = std::shared_ptr<mrcpp::PoissonOperator>;
  *
  * This ground state solver performs a constraint optimization of the orbitals
  * where the constraint is the orthonormality of the orbitals.
- * The CI solver (ExternalSolver) computes the energy and the 1- and 2-RDMs.
+ * The CI solver (CISolver) computes the energy and the 1- and 2-RDMs.
  */
 
 namespace mrchem {
@@ -58,7 +58,7 @@ public:
     void set_force_complex(bool force_complex) { this->force_complex = force_complex; }
     void setLocalize(bool localize) { this->localize = localize; }
 
-    nlohmann::json optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S);
+    nlohmann::json optimize(Molecule &mol, FockBuilder &F, CISolver &S);
 
 protected:
     // std::string chkFile;  ///< Name of checkpoint file
@@ -71,14 +71,14 @@ protected:
     std::shared_ptr<OrbitalVector> orbitals{};
 
     void set_orbitals(OrbitalVector Phi);
-    void set_complex_orbitals(ExternalSolver &S);
+    void set_complex_orbitals(CISolver &S);
     ComplexDouble coeff(ComplexDouble c) const { return this->real_orbitals ? ComplexDouble(c.real(), 0.0) : c; }
 
-    DoubleVector orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain, mrcpp::Timer &t_1e, mrcpp::Timer &t_2e, mrcpp::Timer &t_terms);
-    void orbital_update_one_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi);
-    void orbital_update_two_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi);
+    DoubleVector orbital_update(FockBuilder &F, CISolver &S, std::shared_ptr<KAIN> kain, mrcpp::Timer &t_1e, mrcpp::Timer &t_2e, mrcpp::Timer &t_terms);
+    void orbital_update_one_body(FockBuilder &F, CISolver &S, OrbitalVector &new_Phi);
+    void orbital_update_two_body(FockBuilder &F, CISolver &S, OrbitalVector &new_Phi);
 
-    void printParameters(const ExternalSolver &S) const;
+    void printParameters(const CISolver &S) const;
     void printOrbitals(const DoubleVector &multipliers, const DoubleVector &occupations, const DoubleVector &residuals, OrbitalVector &Phi) const;
 };
 

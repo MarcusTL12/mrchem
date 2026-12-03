@@ -33,14 +33,14 @@ struct mps;
 
 #include <string>
 
-#include "ExternalSolver.h"
+#include "CISolver.h"
 #include "mrchem.h"
 #include "qmfunctions/Orbital.h"
 #include "qmoperators/two_electron/FockBuilder.h"
 
 namespace mrchem {
 
-class ChemTensorSolver : public ExternalSolver {
+class ChemTensorSolver : public CISolver {
 public:
     ChemTensorSolver(OrbitalVector &Phi, FockBuilder &F, Nuclei &nucs, int Ne, int spin, json dict_chemtensor);
     ~ChemTensorSolver();
@@ -71,7 +71,7 @@ protected:
     void bcast_results() override;
 
 private:
-    friend class ChemTensorSolverTester; ///< unit tests (tests/external_solvers/chemtensor_solver.cpp)
+    friend class ChemTensorSolverTester; ///< unit tests (tests/ci_solvers/chemtensor_solver.cpp)
 
     using RowMajorMatrix = Eigen::Matrix<std::complex<double>, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>;
     using RowMajorTensor = Eigen::Tensor<std::complex<double>, 4, Eigen::RowMajor>;

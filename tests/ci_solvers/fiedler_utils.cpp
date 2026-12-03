@@ -31,7 +31,7 @@
 #include <random>
 #include <vector>
 
-#include "external_solvers/fiedler_utils.h"
+#include "ci_solvers/fiedler_utils.h"
 
 using namespace mrchem;
 

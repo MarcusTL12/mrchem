@@ -9,7 +9,7 @@ Lagrangian MCSCF calculations
 -----------------------------
 
 The Lagrangian MCSCF orbital optimization alternates a CI solver for the active space (energy and 1-/2-RDMs) with an
-orbital update. The CI solver is set in the ``ExternalSolver`` input section; at present it is ChemTensor (two-site
+orbital update. The CI solver is set in the ``CISolver`` input section; at present it is ChemTensor (two-site
 DMRG). The output prints a parameter block (generic settings, then ``CI solver`` and its own settings), then one line
 per cycle in the same convergence table as the SCF (``Total energy``, ``Update`` and the orbital residual), and a final
 block with the Lagrangian energy, the natural occupations and the results of the CI solver (for ChemTensor: the bond
@@ -32,11 +32,11 @@ solver's own output unchanged (for ChemTensor its log lines, printed by the C li
 checks of the solver (level 3, for ChemTensor the MPO and RDM energies), and its wall time. With ``print_mpi = true``
 the ChemTensor lines go to the terminal of the master instead of its per-rank file.
 
-The JSON output has a ``lag_calculation`` record instead of ``scf_calculation`` (see ``schema_output.json``); the
-``properties`` record holds ``lagrangian_energy`` and ``natural_occupations`` instead of ``scf_energy`` and
-``orbital_energies``. The ``lag_solver`` record has the generic data of the run (active orbitals, electrons, multiplicity,
+The JSON output has a ``mcscf_calculation`` record instead of ``scf_calculation`` (see ``schema_output.json``); the
+``properties`` record holds ``mcscf_energy`` and ``natural_occupations`` instead of ``scf_energy`` and
+``orbital_energies``. The ``mcscf_solver`` record has the generic data of the run (active orbitals, electrons, multiplicity,
 complex switch) and a ``ci_solver`` record (``name`` and solver-specific ``details``; the solver is still set in the
-``ExternalSolver`` input section); every cycle has ``restarted`` and its own ``ci_solver`` record (for ChemTensor: the
+``CISolver`` input section); every cycle has ``restarted`` and its own ``ci_solver`` record (for ChemTensor: the
 site order and its cost). ``restarted`` is true when the CI problem changed (for ChemTensor only a new site order, not
 other random starts); the KAIN history is then cleared, the cycle cannot count as converged, and the ``Lagrangian
 energy`` block prints the line ``CI solver restarted``.

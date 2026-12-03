@@ -28,7 +28,7 @@ import math
 from .helpers import (parse_wf_method, write_rsp_calc, write_scf_fock,
                       write_scf_guess, write_scf_occupancies, write_scf_plot,
                       write_scf_properties, write_scf_solver, write_pseudo_potential, 
-                      write_lag_fock, write_lag_solver, write_external_solver)
+                      write_lag_fock, write_lag_solver, write_ci_solver)
 from .periodictable import PeriodicTable as PT
 from .periodictable import PeriodicTableByZ as PT_Z
 from .validators import MoleculeValidator
@@ -67,7 +67,7 @@ def translate_input(user_dict):
         "molecule": mol_dict,
         "scf_calculation": scf_dict,
         "rsp_calculations": rsp_dict,
-        "lag_calculations": lag_dict,
+        "mcscf_calculation": lag_dict,
         "geom_opt": user_dict['GeometryOptimizer'],
         "constants": user_dict["Constants"],
     }
@@ -203,19 +203,19 @@ def write_lag_calculations(user_dict):
     lag_dict = {}
     lag_dict["fock_operator"] = write_lag_fock(user_dict)
     lag_dict["initial_guess"] = write_scf_guess(user_dict, wf_dict)
-    lag_dict["external_solver"] = write_external_solver(user_dict)
-    path_orbitals = user_dict["Lagrangian"]["path_orbitals"]
-    if user_dict["Lagrangian"]["write_orbitals"]:
+    lag_dict["ci_solver"] = write_ci_solver(user_dict)
+    path_orbitals = user_dict["MCSCF"]["path_orbitals"]
+    if user_dict["MCSCF"]["write_orbitals"]:
         lag_dict["write_orbitals"] = {
             "file_phi_p": path_orbitals + "/phi_p_scf",
             "file_phi_a": path_orbitals + "/phi_a_scf",
             "file_phi_b": path_orbitals + "/phi_b_scf",
         }
 
-    if user_dict["Lagrangian"]["run"]:
-        lag_dict["lag_solver"] = write_lag_solver(user_dict)
+    if user_dict["MCSCF"]["run"]:
+        lag_dict["mcscf_solver"] = write_lag_solver(user_dict)
 
-    lag_dict["n_orbitals"] = user_dict["Lagrangian"]["n_orbitals"]
+    lag_dict["n_orbitals"] = user_dict["MCSCF"]["n_orbitals"]
 
     return lag_dict
 

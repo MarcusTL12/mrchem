@@ -26,7 +26,7 @@
       "occupation": array[int],              # Array of orbital occupations
       "sum_occupied": float                  # \sum_i occupation[i]*energy[i]
     },
-    "lagrangian_energy": {                   # Lagrangian calculation only (replaces scf_energy and orbital_energies)
+    "mcscf_energy": {                        # Lagrangian calculation only (replaces scf_energy and orbital_energies)
       "E_el": float,                         # Electronic energy
       "E_nuc": float,                        # Nuclear energy
       "E_tot": float                         # Total energy
@@ -153,20 +153,20 @@
       ]
     }
   },
-  "lag_calculation": {                       # Lagrangian MCSCF orbital optimization (instead of scf_calculation)
+  "mcscf_calculation": {                    # Lagrangian MCSCF orbital optimization (instead of scf_calculation)
     "success": bool,                         # Optimization converged
-    "lag_solver": {                          # Details from the Lagrangian optimization
+    "mcscf_solver": {                         # Details from the Lagrangian optimization
       "converged": bool,                     # Energy change below the threshold
       "wall_time": float,                    # Wall time (sec) for the optimization
       "active_orbitals": int,                # Number of active orbitals
       "electrons": int,                      # Number of active electrons
       "multiplicity": int,                   # Spin multiplicity
       "complex_switch_cycle": int | null,    # Cycle where real orbitals became complex (null if never, or if complex from the start)
-      "ci_solver": {                         # CI solver of the active space (input section ExternalSolver)
+      "ci_solver": {                         # CI solver of the active space (input section CISolver)
         "name": string,                      # Machine id of the solver: "chemtensor"
         "details": {                         # Solver-specific record; for chemtensor:
           "mps_seed": int,                   # Random seed of the starting MPS
-          "bond_dimension_reached": int      # Largest bond dimension of the final MPS (input limit: max_vdim)
+          "bond_dimension_reached": int      # Largest bond dimension of the final MPS (input limit: max_bond_dim)
         }
       },
       "cycles": array[                       # Array of Lagrangian cycles

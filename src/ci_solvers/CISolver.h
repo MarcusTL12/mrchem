@@ -41,7 +41,7 @@ namespace mrchem {
 
 class FockBuilder;
 
-/** @class ExternalSolver
+/** @class CISolver
  *
  * @brief Active-space (CI) solver of the Lagrangian MCSCF optimization: energy and 1-/2-RDMs from the integrals
  *
@@ -49,10 +49,10 @@ class FockBuilder;
  * output and JSON go through printResults(), cycle_json() and run_json(), extra data for all workers through
  * bcast_results(). The generic code (LagrangianSolver, driver) only uses this interface.
  */
-class ExternalSolver {
+class CISolver {
 public:
-    ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity);
-    virtual ~ExternalSolver() = default;
+    CISolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity);
+    virtual ~CISolver() = default;
 
     double get_energy() const { return this->energy; }
     double get_nuclear_energy() const { return this->E_nn; }
@@ -95,7 +95,7 @@ public:
     virtual void printResults() const {}
     /** @brief Solver data of the current cycle (JSON cycles[i].ci_solver; {} if none) */
     virtual nlohmann::json cycle_json() const { return nlohmann::json::object(); }
-    /** @brief Solver record of the run (JSON lag_solver.ci_solver: {"name": machine id, "details": {...}}) */
+    /** @brief Solver record of the run (JSON mcscf_solver.ci_solver: {"name": machine id, "details": {...}}) */
     virtual nlohmann::json run_json() const { return nlohmann::json::object(); }
 
     void calculate_lagrange_multipliers();

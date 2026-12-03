@@ -960,7 +960,7 @@ sections:
         docstring: |
           Path to where converged orbitals will be written in connection with
           the ``write_orbitals`` keyword.
-  - name: Lagrangian
+  - name: MCSCF
     docstring: |
       Includes parameters related to the Lagrangian optimization.
     keywords:
@@ -1014,9 +1014,9 @@ sections:
         docstring: |
           Path to where converged orbitals will be written in connection with
           the ``write_orbitals`` keyword.
-  - name: ExternalSolver
+  - name: CISolver
     docstring: |
-      Define parameters for the external solver used for the Lagrangian optimization (only Chemtensor allowed for now).
+      Define parameters for the CI solver used for the Lagrangian optimization (only Chemtensor allowed for now).
     keywords:
       - name: method
         type: str
@@ -1025,22 +1025,22 @@ sections:
           - value.lower() in ['chemtensor']
         docstring: |
           Method for solving the Lagrangian optimization problem. Currently only Chemtensor is available.
-      - name: max_vdim
+      - name: max_bond_dim
         type: int
         default: 500
         docstring: |
           Maximum bond dimension for the MPS wavefunction in the DMRG calculation.
-      - name: num_sweeps
+      - name: max_sweeps
         type: int
         default: 6
         docstring: |
           Number of sweeps in the DMRG calculation.
-      - name: maxiter_lanczos
+      - name: max_lanczos_iter
         type: int
         default: 5
         docstring: |
           Maximum number of Lanczos iterations.
-      - name: tol_split
+      - name: split_tol
         type: float
         default: 1.0e-8
         docstring: |
@@ -1063,7 +1063,7 @@ sections:
         docstring: |
           Order of the orbitals in the DMRG chain. 'none' keeps the order of the input orbitals. 'fiedler' puts strongly
           coupled orbitals next to each other (Fiedler vector of the exchange matrix), which lowers the energy at a given
-          max_vdim. The bond dimensions are printed in chain order.
+          max_bond_dim. The bond dimensions are printed in chain order.
       - name: reorder_every_iter
         type: bool
         default: false
@@ -1091,7 +1091,7 @@ sections:
         predicates:
           - 1.0e-10 < value < 1.0
         docstring: |
-          Precision parameter used to compute the one- and two-body integrals passed to the external solver.
+          Precision parameter used to compute the one- and two-body integrals passed to the CI solver.
   - name: PCM
     docstring: |
       Includes parameters related to the computation of the reaction field

@@ -20,7 +20,7 @@ target_include_directories(mrchem-tests SYSTEM PRIVATE
   $<TARGET_PROPERTY:Eigen3::Eigen,INTERFACE_INCLUDE_DIRECTORIES>
   )
 
-add_subdirectory(external_solvers)
+add_subdirectory(ci_solvers)
 add_subdirectory(qmfunctions)
 add_subdirectory(qmoperators)
 add_subdirectory(solventeffect)

@@ -27,7 +27,7 @@
 #include "MRCPP/Printer"
 #include "MRCPP/Timer"
 
-#include "ExternalSolver.h"
+#include "CISolver.h"
 #include "qmfunctions/orbital_utils.h"
 #include "qmoperators/one_electron/MomentumOperator.h"
 #include "qmoperators/one_electron/NuclearOperator.h"
@@ -40,7 +40,7 @@ namespace mrchem {
 class FockBuilder;
 // class PoissonOperator;
 
-ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity) {
+CISolver::CISolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne, int multiplicity) {
     this->F = F;
     this->nucs = nucs;
     this->prec = prec;
@@ -50,7 +50,7 @@ ExternalSolver::ExternalSolver(FockBuilder &F, Nuclei &nucs, double prec, int Ne
 
 // Only the master runs optimize(); the other workers wait in sleepy_barrier() (low CPU use).
 // Output: one block, the solver's own lines (also raw lines of an external library) between header and footer.
-void ExternalSolver::solve() {
+void CISolver::solve() {
     mrcpp::Timer t_solve;
     mrcpp::print::header(1, "CI solver: " + name());
     if (mrcpp::mpi::wrk_rank == 0) optimize();
@@ -71,7 +71,7 @@ void ExternalSolver::solve() {
  *
  */
 
-void ExternalSolver::set_integrals(OrbitalVector &Phi) {
+void CISolver::set_integrals(OrbitalVector &Phi) {
     this->F.setup(this->prec);
     // operators
     MomentumOperator P = this->F.momentum();
@@ -80,9 +80,9 @@ void ExternalSolver::set_integrals(OrbitalVector &Phi) {
     // set the one- and two-body integrals (the two-body integrals print their own block)
     mrcpp::Timer t_1e;
     mrcpp::print::header(2, "One-electron integrals");
-    ExternalSolver::set_one_body_integrals(Phi, P, V);
+    CISolver::set_one_body_integrals(Phi, P, V);
     mrcpp::print::footer(2, t_1e, 2);
-    ExternalSolver::set_two_body_integrals(Phi);
+    CISolver::set_two_body_integrals(Phi);
 
     // set nuclear repulsion energy
     this->E_nn = chemistry::compute_nuclear_repulsion(this->nucs);
@@ -106,13 +106,13 @@ void ExternalSolver::set_integrals(OrbitalVector &Phi) {
 // Private
 
 // TODO: change 'NuclearOperator' to 'RankZeroOperator'
-void ExternalSolver::set_one_body_integrals(OrbitalVector &Phi, MomentumOperator &P, NuclearOperator &V) {
+void CISolver::set_one_body_integrals(OrbitalVector &Phi, MomentumOperator &P, NuclearOperator &V) {
     ComplexMatrix h = qmoperator::calc_kinetic_matrix(P, Phi, Phi) + V(Phi, Phi);
     // enforce hermiticity (broken at the level of the MW precision)
     this->one_body_integrals = std::make_shared<ComplexMatrix>(0.5 * (h + h.adjoint()));
 }
 
-void ExternalSolver::set_two_body_integrals(OrbitalVector &Phi) {
+void CISolver::set_two_body_integrals(OrbitalVector &Phi) {
     ComplexTensorR4 g = calc_2elintegrals(this->prec, Phi); // collective; the tensor is valid on the master only
     if (mrcpp::mpi::wrk_rank != 0) {
         this->two_body_integrals = std::make_shared<ComplexTensorR4>();
@@ -123,7 +123,7 @@ void ExternalSolver::set_two_body_integrals(OrbitalVector &Phi) {
     this->two_body_integrals = std::make_shared<ComplexTensorR4>(0.5 * (g + g.shuffle(swap_pairs).conjugate()));
 }
 
-void ExternalSolver::prepare_orbital_update() {
+void CISolver::prepare_orbital_update() {
     if (mrcpp::mpi::wrk_rank == 0) {
         calculate_lagrange_multipliers();
         // output only: the diagonals in the working basis (diagonalize_1rdm overwrites both matrices with the natural basis)
@@ -146,7 +146,7 @@ void ExternalSolver::prepare_orbital_update() {
     mpi_utils::bcast(*this->helm_coeff);
 }
 
-void ExternalSolver::calculate_lagrange_multipliers() {
+void CISolver::calculate_lagrange_multipliers() {
     const int L = this->one_body_integrals->rows();
     ComplexMatrix lag_coeff = ComplexMatrix::Zero(L, L);
 
@@ -163,7 +163,7 @@ void ExternalSolver::calculate_lagrange_multipliers() {
     this->lag_coeff = std::make_shared<ComplexMatrix>(lag_coeff);
 }
 
-void ExternalSolver::diagonalize_1rdm() {
+void CISolver::diagonalize_1rdm() {
     const int L = this->one_rdm->rows();
     // NOTE: I need to calculate lag_coeff before starting with the basis change!
     if (!this->lag_coeff) MSG_ABORT("Lagrange multipliers matrix must be defined before the change of basis.");
@@ -199,7 +199,7 @@ void ExternalSolver::diagonalize_1rdm() {
     *this->lag_coeff = (*this->basis_change) * (*this->lag_coeff) * (*this->basis_change).adjoint();
 }
 
-void ExternalSolver::calculate_helmholtz_coefficients() {
+void CISolver::calculate_helmholtz_coefficients() {
     const int L = this->one_body_integrals->rows();
 
     DoubleVector result(L);

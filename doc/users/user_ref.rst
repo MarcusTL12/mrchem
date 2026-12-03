@@ -982,7 +982,7 @@ User input reference
   
     **Default** ``user['SCF']['localize']``
   
- :Lagrangian: Includes parameters related to the Lagrangian optimization. 
+ :MCSCF: Includes parameters related to the Lagrangian optimization. 
 
   :red:`Keywords`
    :run: Run Lagrangian solver. 
@@ -1042,7 +1042,7 @@ User input reference
   
     **Default** ``user['world_prec']``
   
- :ExternalSolver: Define parameters for the external solver used for the Lagrangian optimization (only Chemtensor allowed for now). 
+ :CISolver: Define parameters for the CI solver used for the Lagrangian optimization (only Chemtensor allowed for now). 
 
   :red:`Keywords`
    :method: Method for solving the Lagrangian optimization problem. Currently only Chemtensor is available. 
@@ -1054,25 +1054,25 @@ User input reference
     **Predicates**
       - ``value.lower() in ['chemtensor']``
   
-   :max_vdim: Maximum bond dimension for the MPS wavefunction in the DMRG calculation. 
+   :max_bond_dim: Maximum bond dimension for the MPS wavefunction in the DMRG calculation. 
   
     **Type** ``int``
   
     **Default** ``500``
   
-   :num_sweeps: Number of sweeps in the DMRG calculation. 
+   :max_sweeps: Number of sweeps in the DMRG calculation. 
   
     **Type** ``int``
   
     **Default** ``6``
   
-   :maxiter_lanczos: Maximum number of Lanczos iterations. 
+   :max_lanczos_iter: Maximum number of Lanczos iterations. 
   
     **Type** ``int``
   
     **Default** ``5``
   
-   :tol_split: Tolerance for the split step in the DMRG calculation. 
+   :split_tol: Tolerance for the split step in the DMRG calculation. 
   
     **Type** ``float``
   
@@ -1090,7 +1090,7 @@ User input reference
   
     **Default** ``-1``
   
-   :site_order: Order of the orbitals in the DMRG chain. 'none' keeps the order of the input orbitals. 'fiedler' puts strongly coupled orbitals next to each other (Fiedler vector of the exchange matrix), which lowers the energy at a given max_vdim. The bond dimensions are printed in chain order. 
+   :site_order: Order of the orbitals in the DMRG chain. 'none' keeps the order of the input orbitals. 'fiedler' puts strongly coupled orbitals next to each other (Fiedler vector of the exchange matrix), which lowers the energy at a given max_bond_dim. The bond dimensions are printed in chain order. 
   
     **Type** ``str``
   
@@ -1123,7 +1123,7 @@ User input reference
     **Predicates**
       - ``value >= 0``
   
-   :prec: Precision parameter used to compute the one- and two-body integrals passed to the external solver. 
+   :prec: Precision parameter used to compute the one- and two-body integrals passed to the CI solver. 
   
     **Type** ``float``
   

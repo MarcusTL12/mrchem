@@ -13,15 +13,15 @@ options = script_cli()
 # lagrangian_update.cpp and two_el_int.cpp); it checks complex mode = real mode end to end.
 # energy after each cycle of the Lagrangian solver (cycles is a list: index 0, 1, 2)
 def CYCLE_ENERGY(i):
-    return ("output", "lag_calculation", "lag_solver", "cycles", i, "energy_total")
+    return ("output", "mcscf_calculation", "mcscf_solver", "cycles", i, "energy_total")
 
 filters = {
     CYCLE_ENERGY(0): rel_tolerance(1.0e-6),
     CYCLE_ENERGY(1): rel_tolerance(1.0e-6),
     CYCLE_ENERGY(2): rel_tolerance(1.0e-6),
     # final results record (the Lagrangian energy replaces the SCF energy)
-    ("output", "properties", "lagrangian_energy", "E_tot"): rel_tolerance(1.0e-6),
-    ("output", "properties", "lagrangian_energy", "E_el"): rel_tolerance(1.0e-6),
+    ("output", "properties", "mcscf_energy", "E_tot"): rel_tolerance(1.0e-6),
+    ("output", "properties", "mcscf_energy", "E_el"): rel_tolerance(1.0e-6),
 }
 
 ierr = run(options, input_file="h2", filters=filters)

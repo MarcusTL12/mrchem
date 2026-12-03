@@ -322,7 +322,7 @@ def write_lag_solver(user_dict):
     # SCF precisions and thresholds
     prec =  user_dict["world_prec"]
 
-    lag_dict = user_dict["Lagrangian"]
+    lag_dict = user_dict["MCSCF"]
     solver_dict = {
         "max_iter": lag_dict["max_iter"],
         "energy_thrs": lag_dict["energy_thrs"],
@@ -334,22 +334,22 @@ def write_lag_solver(user_dict):
 
     return solver_dict
 
-def write_external_solver(user_dict):
-    ext_dict = user_dict["ExternalSolver"]
-    if( ext_dict["method"].lower() != "chemtensor" ):
-        raise RuntimeError("External solver not recognized: " + ext_dict["method"])
+def write_ci_solver(user_dict):
+    ci_dict = user_dict["CISolver"]
+    if( ci_dict["method"].lower() != "chemtensor" ):
+        raise RuntimeError("External solver not recognized: " + ci_dict["method"])
     solver_dict = {
-        "max_vdim": ext_dict["max_vdim"],
-        "num_sweeps": ext_dict["num_sweeps"],
-        "maxiter_lanczos": ext_dict["maxiter_lanczos"],
-        "tol_split": ext_dict["tol_split"],
-        "start_from_previous_mps": ext_dict["start_from_previous_mps"],
-        "mps_seed": ext_dict["mps_seed"],
-        "site_order": ext_dict["site_order"].lower(),
-        "reorder_every_iter": ext_dict["reorder_every_iter"],
-        "reorder_thrs": ext_dict["reorder_thrs"],
-        "dmrg_threads": ext_dict["dmrg_threads"],
-        "prec": ext_dict["prec"],
+        "max_bond_dim": ci_dict["max_bond_dim"],
+        "max_sweeps": ci_dict["max_sweeps"],
+        "max_lanczos_iter": ci_dict["max_lanczos_iter"],
+        "split_tol": ci_dict["split_tol"],
+        "start_from_previous_mps": ci_dict["start_from_previous_mps"],
+        "mps_seed": ci_dict["mps_seed"],
+        "site_order": ci_dict["site_order"].lower(),
+        "reorder_every_iter": ci_dict["reorder_every_iter"],
+        "reorder_thrs": ci_dict["reorder_thrs"],
+        "dmrg_threads": ci_dict["dmrg_threads"],
+        "prec": ci_dict["prec"],
     }
 
     return solver_dict

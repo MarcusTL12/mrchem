@@ -87,14 +87,14 @@ void LagrangianSolver::set_orbitals(OrbitalVector Phi_n) {
 }
 
 /** @brief Switch to complex orbitals (and complex integrals and RDMs in the external solver) */
-void LagrangianSolver::set_complex_orbitals(ExternalSolver &S) {
+void LagrangianSolver::set_complex_orbitals(CISolver &S) {
     this->real_orbitals = false;
     make_uniform_type(*this->orbitals, true);
     S.set_real(false);
 }
 
 /** @brief Print the parameter block of the calculation (print level 0) */
-void LagrangianSolver::printParameters(const ExternalSolver &S) const {
+void LagrangianSolver::printParameters(const CISolver &S) const {
     std::stringstream o_iter, o_kain, o_thrs, o_prec;
     if (this->maxIter > 0)
         o_iter << this->maxIter;
@@ -138,7 +138,7 @@ void LagrangianSolver::printParameters(const ExternalSolver &S) const {
  * a Lagrangian optimization of the orbitals, where the constraint is the orthonormal
  * condition of the orbitals. The CI solver computes the 1- and 2-RDMs.
  */
-json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S) {
+json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
     Timer t_tot;
     json json_out;
 
@@ -304,7 +304,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, ExternalSolver &S
     return json_out;
 }
 
-DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S, std::shared_ptr<KAIN> kain, Timer &t_1e, Timer &t_2e, Timer &t_terms) {
+DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, CISolver &S, std::shared_ptr<KAIN> kain, Timer &t_1e, Timer &t_2e, Timer &t_terms) {
     t_terms.resume();
 
     const int L = this->orbitals->size();
@@ -354,7 +354,7 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, ExternalSolver &S,
     return errors;
 }
 
-void LagrangianSolver::orbital_update_one_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi) {
+void LagrangianSolver::orbital_update_one_body(FockBuilder &F, CISolver &S, OrbitalVector &new_Phi) {
     const int L = this->orbitals->size();
     NuclearOperator &V = *(F.getNuclearOperator());
     ComplexMatrix &lag_coeff = *(S.get_lagrange_multipliers());
@@ -376,7 +376,7 @@ void LagrangianSolver::orbital_update_one_body(FockBuilder &F, ExternalSolver &S
     new_Phi = orbital::add(1.0, V_phi, 1.0, rotated);
 }
 
-void LagrangianSolver::orbital_update_two_body(FockBuilder &F, ExternalSolver &S, OrbitalVector &new_Phi) {
+void LagrangianSolver::orbital_update_two_body(FockBuilder &F, CISolver &S, OrbitalVector &new_Phi) {
     lagrangian::update_two_body(this->prec, this->threshold, this->real_orbitals, *this->orbitals, *S.get_one_rdm(), *S.get_U_dE2(), new_Phi);
 }
 
