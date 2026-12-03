@@ -997,6 +997,12 @@ User input reference
   
     **Default** ``0``
   
+   :guess_screen: Screening parameter used in GTO evaluations, in number of standard deviations. Every coordinate beyond N StdDev from the Gaussian center is evaluated to zero. Negative value means no screening. 
+  
+    **Type** ``float``
+  
+    **Default** ``12.0``
+  
    :max_iter: Maximum number of orbitals' optimization iterations. 
   
     **Type** ``int``
@@ -1041,6 +1047,15 @@ User input reference
     **Type** ``float``
   
     **Default** ``user['world_prec']``
+  
+   :guess_prec: Precision parameter used in construction of the initial guess (GTO orbitals). 
+  
+    **Type** ``float``
+  
+    **Default** ``user['world_prec']``
+  
+    **Predicates**
+      - ``1.0e-10 < value < 1.0``
   
  :CISolver: Define parameters for the CI solver used for the Lagrangian optimization (only Chemtensor allowed for now). 
 

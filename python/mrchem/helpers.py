@@ -286,6 +286,19 @@ def write_scf_guess(user_dict, wf_dict):
     return guess_dict
 
 
+def write_lag_guess(user_dict):
+    # Only GTO orbitals are supported as initial guess for the MCSCF
+    file_dict = user_dict["Files"]
+    return {
+        "prec": user_dict["MCSCF"]["guess_prec"],
+        "screen": user_dict["MCSCF"]["guess_screen"],
+        "file_basis": file_dict["guess_basis"],
+        "file_gto_p": file_dict["guess_gto_p"],
+        "file_gto_a": file_dict["guess_gto_a"],
+        "file_gto_b": file_dict["guess_gto_b"],
+    }
+
+
 def write_scf_solver(user_dict, wf_dict):
     # SCF precisions and thresholds
     start_prec = user_dict["SCF"]["start_prec"]

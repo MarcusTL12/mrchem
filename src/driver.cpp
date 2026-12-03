@@ -1257,7 +1257,6 @@ bool driver::lag::guess_orbitals(const json &json_guess, Molecule &mol, int norb
     auto gto_a = json_guess["file_gto_a"];
     auto gto_b = json_guess["file_gto_b"];
     auto gto_bas = json_guess["file_basis"];
-    auto file_chk = json_guess["file_chk"];
     
     // Figure out number of electrons
     int Ne = mol.getNElectrons(); // total electrons

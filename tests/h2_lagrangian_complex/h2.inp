@@ -12,11 +12,8 @@ H  0.000  0.000  -0.7001435292
 $end
 }
 
-SCF {
-  guess_prec = 1e-4
-}
-
 MCSCF {
+  guess_prec = 1e-4
   run = true
   max_iter = 3
   n_orbitals = 4
