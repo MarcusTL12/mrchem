@@ -2,7 +2,7 @@ world_prec = 1.0e-4
 world_unit = bohr
 
 WaveFunction {
-  method = hf
+  method = dmrg
 }
 
 Molecule {
@@ -13,7 +13,6 @@ $end
 }
 
 SCF {
-  run = false
   guess_prec = 1e-4
 }
 
@@ -27,7 +26,6 @@ MCSCF {
 }
 
 CISolver {
-  method = chemtensor
   mps_seed = 12345
   max_bond_dim = 1000
   max_sweeps = 6

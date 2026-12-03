@@ -336,9 +336,8 @@ def write_lag_solver(user_dict):
 
 def write_ci_solver(user_dict):
     ci_dict = user_dict["CISolver"]
-    if( ci_dict["method"].lower() != "chemtensor" ):
-        raise RuntimeError("External solver not recognized: " + ci_dict["method"])
     solver_dict = {
+        "method": ci_dict["method"].lower(),
         "max_bond_dim": ci_dict["max_bond_dim"],
         "max_sweeps": ci_dict["max_sweeps"],
         "max_lanczos_iter": ci_dict["max_lanczos_iter"],
@@ -787,6 +786,13 @@ def parse_wf_method(user_dict):
         method_name = "DFT (" + method_type.upper() + ")"
         dft_funcs = method_type
         method_type = "dft"
+    elif method_type in ["mcscf", "casscf", "dmrg", "dmrg-casscf", "chemtensor"]:
+        # the shorthands select the DMRG CI solver and win over CISolver.method (as pbe wins over DFT)
+        ci_method = "dmrg" if method_type not in ["mcscf", "casscf"] else user_dict["CISolver"]["method"].lower()
+        ci_method = "dmrg" if ci_method == "chemtensor" else ci_method
+        user_dict["CISolver"]["method"] = ci_method
+        method_name = "MCSCF (" + ci_method.upper() + ")"
+        method_type = "mcscf"
     else:
         raise RuntimeError(
             f"Invalid wavefunction method {user_dict['WaveFunction']['method']}"

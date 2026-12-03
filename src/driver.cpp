@@ -30,6 +30,7 @@
 
 #include "driver.h"
 #include <filesystem>
+#include <memory>
 
 #include "chemistry/Molecule.h"
 #include "chemistry/Nucleus.h"
@@ -1193,14 +1194,25 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
         return json_out;
     }
 
+    // run = false: stop after the initial guess (the CI solver constructor is collective, so no rank builds one)
+    if (!json_lag.contains("mcscf_solver")) {
+        print_utils::text(0, "MCSCF          ", "initial guess only, no MCSCF density");
+        return json_out;
+    }
+
     ///////////////////////////////////////////////////////////
     //////////////////   Building CI Solver   /////////////////
     ///////////////////////////////////////////////////////////
     mrchem::Nuclei nucs = mol.getNuclei();
     int Ne = mol.getNElectrons(); // total electrons
     int spin = mol.getMultiplicity()-1; // spin = multiplicity-1
-    const auto &json_chemtensor = json_lag["ci_solver"];
-    ChemTensorSolver ci_solver(mol.getOrbitals(), F, nucs, Ne, spin, json_chemtensor);
+    const auto &json_ci = json_lag["ci_solver"];
+    std::unique_ptr<CISolver> ci_solver;
+    if (json_ci["method"] == "dmrg") {
+        ci_solver = std::make_unique<ChemTensorSolver>(mol.getOrbitals(), F, nucs, Ne, spin, json_ci);
+    } else {
+        MSG_ABORT("Unknown CI solver: " << json_ci["method"]);
+    }
     
     ///////////////////////////////////////////////////////////
     //////////////   Building Lagrangian Solver   /////////////
@@ -1219,9 +1231,9 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     solver.setLocalize(localize);
     solver.setHistory(kain);
 
-    json_out["mcscf_solver"] = solver.optimize(mol, F, ci_solver);
+    json_out["mcscf_solver"] = solver.optimize(mol, F, *ci_solver);
     json_out["success"] = json_out["mcscf_solver"]["converged"];
-    json_out["properties"] = print_lagrangian_results(mol, ci_solver);
+    json_out["properties"] = print_lagrangian_results(mol, *ci_solver);
 
     return json_out;
 }

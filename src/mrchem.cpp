@@ -56,9 +56,6 @@ int main(int argc, char **argv) {
 
     mrenv::initialize(json_inp);
     const auto &mol_inp = json_inp["molecule"];
-    const auto &scf_inp = json_inp["scf_calculation"];
-    const auto &rsp_inp = json_inp["rsp_calculations"];
-    const auto &lag_inp = json_inp["mcscf_calculation"];
     const auto &con_inp = json_inp["constants"];
     const auto &geopt_inp = json_inp["geom_opt"];
 
@@ -70,10 +67,12 @@ int main(int argc, char **argv) {
     json json_out;
 
     if (geopt_inp["run"]) {
+        const auto &scf_inp = json_inp["scf_calculation"];
         json_out = optimize_positions(scf_inp, mol_inp, geopt_inp, json_inp["printer"]["file_name"]);
         mrcpp::mpi::barrier(mrcpp::mpi::comm_wrk);
     
-    }else if(lag_inp.contains("mcscf_solver")) {
+    }else if(json_inp.contains("mcscf_calculation")) {
+        const auto &lag_inp = json_inp["mcscf_calculation"];
         Molecule mol;
         driver::init_molecule(mol_inp, mol);
         auto lag_out = driver::lag::run(lag_inp, mol);
@@ -90,6 +89,8 @@ int main(int argc, char **argv) {
         json_out["success"] = lag_out["success"];
     
     }else {
+        const auto &scf_inp = json_inp["scf_calculation"];
+        const auto &rsp_inp = json_inp["rsp_calculations"];
         Molecule mol;
         driver::init_molecule(mol_inp, mol);
         auto scf_out = driver::scf::run(scf_inp, mol);

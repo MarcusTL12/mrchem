@@ -333,12 +333,12 @@ User input reference
  :WaveFunction: Define the wavefunction method. 
 
   :red:`Keywords`
-   :method: Wavefunction method. See predicates for valid methods. ``hf``, ``hartreefock`` and ``hartree-fock`` all mean the same thing, while ``lda`` is an alias for ``svwn5``. You can set a non-standard DFT functional (e.g. varying the amount of exact exchange) by choosing ``dft`` and specifing the functional(s) in the ``DFT`` section below. 
+   :method: Wavefunction method. See predicates for valid methods. ``hf``, ``hartreefock`` and ``hartree-fock`` all mean the same thing, while ``lda`` is an alias for ``svwn5``. You can set a non-standard DFT functional (e.g. varying the amount of exact exchange) by choosing ``dft`` and specifing the functional(s) in the ``DFT`` section below. ``mcscf`` (alias ``casscf``) runs the Lagrangian MCSCF orbital optimization with the CI solver chosen in the ``CISolver`` section, and is set up in the ``MCSCF`` section. ``dmrg`` (aliases ``dmrg-casscf``, ``chemtensor``) is a shorthand for ``mcscf`` with the DMRG CI solver, and overrides ``CISolver.method``. 
   
     **Type** ``str``
   
     **Predicates**
-      - ``value.lower() in ['core', 'hartree', 'hf', 'hartreefock', 'hartree-fock', 'dft', 'lda', 'svwn3', 'svwn5', 'pbe', 'pbe0', 'bpw91', 'bp86', 'b3p86', 'b3p86-g', 'blyp', 'b3lyp', 'b3lyp-g', 'olyp', 'kt1', 'kt2', 'kt3']``
+      - ``value.lower() in ['core', 'hartree', 'hf', 'hartreefock', 'hartree-fock', 'dft', 'lda', 'svwn3', 'svwn5', 'pbe', 'pbe0', 'bpw91', 'bp86', 'b3p86', 'b3p86-g', 'blyp', 'b3lyp', 'b3lyp-g', 'olyp', 'kt1', 'kt2', 'kt3', 'mcscf', 'casscf', 'dmrg', 'dmrg-casscf', 'chemtensor']``
   
    :restricted: Use spin restricted wavefunction. 
   
@@ -985,11 +985,11 @@ User input reference
  :MCSCF: Includes parameters related to the Lagrangian optimization. 
 
   :red:`Keywords`
-   :run: Run Lagrangian solver. 
+   :run: Run the Lagrangian solver. ``false`` stops after the initial guess. 
   
     **Type** ``bool``
   
-    **Default** ``False``
+    **Default** ``True``
   
    :n_orbitals: Total number of orbitals. 
   
@@ -1045,14 +1045,14 @@ User input reference
  :CISolver: Define parameters for the CI solver used for the Lagrangian optimization (only Chemtensor allowed for now). 
 
   :red:`Keywords`
-   :method: Method for solving the Lagrangian optimization problem. Currently only Chemtensor is available. 
+   :method: CI solver for the active space. Currently only ``dmrg`` (ChemTensor) is available; ``chemtensor`` is an alias. 
   
     **Type** ``str``
   
-    **Default** ``chemtensor``
+    **Default** ``dmrg``
   
     **Predicates**
-      - ``value.lower() in ['chemtensor']``
+      - ``value.lower() in ['dmrg', 'chemtensor']``
   
    :max_bond_dim: Maximum bond dimension for the MPS wavefunction in the DMRG calculation. 
   

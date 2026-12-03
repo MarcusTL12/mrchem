@@ -42,20 +42,23 @@ def translate_input(user_dict):
     if user_dict["world_unit"] == "angstrom":
         origin = [pc["angstrom2bohrs"] * r for r in origin]
 
+    wf_dict = parse_wf_method(user_dict)
+    if wf_dict["method_type"] == "mcscf":
+        if user_dict["GeometryOptimizer"]["run"]:
+            raise RuntimeError("GeometryOptimizer { run = true } is not available with WaveFunction.method = mcscf/dmrg")
+    elif user_dict["MCSCF"]["n_orbitals"] != 0:
+        raise RuntimeError(
+            "MCSCF { n_orbitals } is set, but WaveFunction.method is '"
+            + user_dict["WaveFunction"]["method"]
+            + "': use WaveFunction { method = mcscf } or dmrg to run the MCSCF"
+        )
+
     # prepare bits and pieces
     mol_dict = write_molecule(user_dict, origin)
     mpi_dict = write_mpi(user_dict)
     mra_dict = write_mra(user_dict, mol_dict)
-    scf_dict = write_scf_calculation(user_dict, origin)
-    rsp_dict = write_rsp_calculations(user_dict, mol_dict, origin)
     pseudo_potential_dict = write_pseudo_potential(user_dict, mol_dict)
     mol_dict["pseudopotentials"] = pseudo_potential_dict
-
-    if mol_dict["pseudopotentials"]["use_pp"]:
-        scf_dict["fock_operator"]["pseudopotential"] = {
-            "pp_prec": mol_dict["pseudopotentials"]["pp_prec"]
-        }
-    lag_dict = write_lag_calculations(user_dict)
 
     # piece everything together
     program_dict = {
@@ -65,12 +68,19 @@ def translate_input(user_dict):
         "mra": mra_dict,
         "printer": user_dict["Printer"],
         "molecule": mol_dict,
-        "scf_calculation": scf_dict,
-        "rsp_calculations": rsp_dict,
-        "mcscf_calculation": lag_dict,
         "geom_opt": user_dict['GeometryOptimizer'],
         "constants": user_dict["Constants"],
     }
+    if wf_dict["method_type"] == "mcscf":
+        program_dict["mcscf_calculation"] = write_lag_calculations(user_dict)
+    else:
+        scf_dict = write_scf_calculation(user_dict, origin)
+        if mol_dict["pseudopotentials"]["use_pp"]:
+            scf_dict["fock_operator"]["pseudopotential"] = {
+                "pp_prec": mol_dict["pseudopotentials"]["pp_prec"]
+            }
+        program_dict["scf_calculation"] = scf_dict
+        program_dict["rsp_calculations"] = write_rsp_calculations(user_dict, mol_dict, origin)
     return program_dict
 
 

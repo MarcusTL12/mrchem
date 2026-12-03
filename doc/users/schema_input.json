@@ -169,6 +169,58 @@
         "C": array[float]                    # Plotting range C vector
     }
   },
+  "mcscf_calculation": {                     # Lagrangian MCSCF specification (WaveFunction.method = mcscf/dmrg; replaces scf_calculation and rsp_calculations)
+    "fock_operator": {                       # One-electron part of the Fock operator
+      "kinetic_operator": {                  # Add Kinetic operator to Fock
+        "derivative": string                 # Type of derivative operator
+      },
+      "nuclear_operator": {                  # Add Nuclear operator to Fock
+        "proj_prec": float,                  # Projection prec for potential
+        "smooth_prec": float,                # Smoothing parameter for potential
+        "nuclear_model": string,             # Nuclear charge distribution
+        "shared_memory": bool                # Use shared memory for potential
+      },
+      "generic_two_orbitals_operator": {     # Two-orbital (integral) operator
+        "prec": float                        # Build precision
+      }
+    },
+    "initial_guess": {                       # Initial guess (GTO orbitals only; same keys as in scf_calculation)
+      "prec": float,                         # Precision for initial guess
+      "screen": float,                       # Screening used in GTO evaluations
+      "file_basis": string,                  # Path to GTO basis file
+      "file_gto_a": string,                  # Path to GTO MO file (alpha)
+      "file_gto_b": string,                  # Path to GTO MO file (beta)
+      "file_gto_p": string                   # Path to GTO MO file (paired)
+    },
+    "ci_solver": {                           # CI solver of the active space
+      "method": string,                      # Solver: "dmrg" (ChemTensor)
+      "max_bond_dim": int,                   # Maximum bond dimension of the MPS
+      "max_sweeps": int,                     # Maximum number of DMRG sweeps
+      "max_lanczos_iter": int,               # Maximum number of Lanczos iterations
+      "split_tol": float,                    # Tolerance of the split step
+      "start_from_previous_mps": bool,       # Start from the MPS of the previous cycle
+      "mps_seed": int,                       # Seed of the random starting MPS (negative: random)
+      "site_order": string,                  # Order of the orbitals in the chain (none or fiedler)
+      "reorder_every_iter": bool,            # Reconsider the order at every cycle
+      "reorder_thrs": float,                 # Minimum relative cost gain for a new order
+      "dmrg_threads": int,                   # Threads of the master in the DMRG (0: unchanged)
+      "prec": float                          # Precision of the integrals passed to the solver
+    },
+    "write_orbitals": {                      # Only if orbitals are written
+      "file_phi_p": string,                  # Path to MW orbital file (paired)
+      "file_phi_a": string,                  # Path to MW orbital file (alpha)
+      "file_phi_b": string                   # Path to MW orbital file (beta)
+    },
+    "mcscf_solver": {                        # Only if MCSCF.run is true (otherwise: initial guess only)
+      "max_iter": int,                       # Maximum number of cycles
+      "energy_thrs": float,                  # Energy convergence threshold
+      "force_complex": bool,                 # Use complex orbitals throughout
+      "localize": bool,                      # Localize the active orbitals before each cycle
+      "kain": int,                           # Length of KAIN history
+      "prec": float                          # Precision of the orbital update
+    },
+    "n_orbitals": int                        # Number of active spatial orbitals
+  },
   "rsp_calculations": {                      # Collection of response calculations
     id (string): {                           # Response id: e.g. 'ext_el-${frequency}'
       "dynamic": bool,                       # Use dynamic response solver

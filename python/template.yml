@@ -295,13 +295,18 @@ sections:
           - value.lower() in ['core', 'hartree', 'hf', 'hartreefock', 
             'hartree-fock', 'dft', 'lda', 'svwn3', 'svwn5', 'pbe', 'pbe0', 
             'bpw91', 'bp86', 'b3p86', 'b3p86-g', 'blyp', 'b3lyp', 'b3lyp-g', 
-            'olyp', 'kt1', 'kt2', 'kt3']
+            'olyp', 'kt1', 'kt2', 'kt3', 'mcscf', 'casscf', 'dmrg', 'dmrg-casscf',
+            'chemtensor']
         docstring: |
           Wavefunction method. See predicates for valid methods. ``hf``,
           ``hartreefock`` and ``hartree-fock`` all mean the same thing, while ``lda``
           is an alias for ``svwn5``. You can set a non-standard DFT functional
           (e.g. varying the amount of exact exchange) by choosing ``dft`` and
           specifing the functional(s) in the ``DFT`` section below.
+          ``mcscf`` (alias ``casscf``) runs the Lagrangian MCSCF orbital optimization
+          with the CI solver chosen in the ``CISolver`` section, and is set up in the
+          ``MCSCF`` section. ``dmrg`` (aliases ``dmrg-casscf``, ``chemtensor``) is a
+          shorthand for ``mcscf`` with the DMRG CI solver, and overrides ``CISolver.method``.
       - name: restricted
         type: bool
         default: true
@@ -966,9 +971,9 @@ sections:
     keywords:
       - name: run
         type: bool
-        default: false
+        default: true
         docstring: |
-          Run Lagrangian solver.
+          Run the Lagrangian solver. ``false`` stops after the initial guess.
       - name: n_orbitals
         type: int
         default: 0
@@ -1020,11 +1025,11 @@ sections:
     keywords:
       - name: method
         type: str
-        default: chemtensor
+        default: dmrg
         predicates:
-          - value.lower() in ['chemtensor']
+          - value.lower() in ['dmrg', 'chemtensor']
         docstring: |
-          Method for solving the Lagrangian optimization problem. Currently only Chemtensor is available.
+          CI solver for the active space. Currently only ``dmrg`` (ChemTensor) is available; ``chemtensor`` is an alias.
       - name: max_bond_dim
         type: int
         default: 500

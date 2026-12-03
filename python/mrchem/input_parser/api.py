@@ -298,7 +298,12 @@ def stencil() -> JSONDict:
                                                               "'b3lyp', "
                                                               "'b3lyp-g', "
                                                               "'olyp', 'kt1', "
-                                                              "'kt2', 'kt3']"],
+                                                              "'kt2', 'kt3', "
+                                                              "'mcscf', "
+                                                              "'casscf', "
+                                                              "'dmrg', "
+                                                              "'dmrg-casscf', "
+                                                              "'chemtensor']"],
                                             'type': 'str'},
                                         {   'default': True,
                                             'name': 'restricted',
@@ -651,7 +656,7 @@ def stencil() -> JSONDict:
                                             'name': 'localize',
                                             'type': 'bool'}],
                         'name': 'Response'},
-                    {   'keywords': [   {   'default': False,
+                    {   'keywords': [   {   'default': True,
                                             'name': 'run',
                                             'type': 'bool'},
                                         {   'default': 0,
@@ -680,11 +685,11 @@ def stencil() -> JSONDict:
                                             'name': 'energy_thrs',
                                             'type': 'float'}],
                         'name': 'MCSCF'},
-                    {   'keywords': [   {   'default': 'chemtensor',
+                    {   'keywords': [   {   'default': 'dmrg',
                                             'name': 'method',
                                             'predicates': [   'value.lower() '
-                                                              'in '
-                                                              "['chemtensor']"],
+                                                              "in ['dmrg', "
+                                                              "'chemtensor']"],
                                             'type': 'str'},
                                         {   'default': 500,
                                             'name': 'max_bond_dim',
