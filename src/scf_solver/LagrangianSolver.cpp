@@ -395,9 +395,9 @@ void LagrangianSolver::printOrbitals(const DoubleVector &multipliers, const Doub
     const int pprec = Printer::getPrecision();
     const int w0 = Printer::getWidth() - 1;
     const int w1 = 5;
-    const int w2 = 8;
-    const int w3 = 20;
-    const int w4 = 20;
+    const int w2 = 7;
+    const int w3 = 22;
+    const int w4 = 21;
     const int w5 = w0 - w1 - w2 - w3 - w4;
 
     std::stringstream o_head;
