@@ -45,7 +45,9 @@ def translate_input(user_dict):
     wf_dict = parse_wf_method(user_dict)
     if wf_dict["method_type"] == "mcscf":
         if user_dict["GeometryOptimizer"]["run"]:
-            raise RuntimeError("GeometryOptimizer { run = true } is not available with WaveFunction.method = mcscf/dmrg")
+            raise RuntimeError(
+                "GeometryOptimizer { run = true } is not available with WaveFunction.method = mcscf/dmrg"
+            )
     elif user_dict["MCSCF"]["n_orbitals"] != 0:
         raise RuntimeError(
             "MCSCF { n_orbitals } is set, but WaveFunction.method is '"

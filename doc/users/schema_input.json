@@ -184,7 +184,7 @@
         "prec": float                        # Build precision
       }
     },
-    "initial_guess": {                       # Initial guess (GTO orbitals only; same keys as in scf_calculation)
+    "initial_guess": {                       # Initial guess (GTO orbitals only; subset of the scf_calculation keys; until S4 all of them are written)
       "prec": float,                         # Precision for initial guess
       "screen": float,                       # Screening used in GTO evaluations
       "file_basis": string,                  # Path to GTO basis file

@@ -788,7 +788,7 @@ def parse_wf_method(user_dict):
         method_type = "dft"
     elif method_type in ["mcscf", "casscf", "dmrg", "dmrg-casscf", "chemtensor"]:
         # the shorthands select the DMRG CI solver and win over CISolver.method (as pbe wins over DFT)
-        ci_method = "dmrg" if method_type not in ["mcscf", "casscf"] else user_dict["CISolver"]["method"].lower()
+        ci_method = user_dict["CISolver"]["method"].lower() if method_type in ["mcscf", "casscf"] else "dmrg"
         ci_method = "dmrg" if ci_method == "chemtensor" else ci_method
         user_dict["CISolver"]["method"] = ci_method
         method_name = "MCSCF (" + ci_method.upper() + ")"
