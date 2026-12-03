@@ -98,8 +98,11 @@ def check_mcscf_input(user_dict, wf_dict, mol_dict):
             f"and needs at least {n_electrons // 2} orbitals"
         )
 
+    # the literals are the template defaults of SCF { guess_prec, guess_screen }
     if user_dict["SCF"]["guess_prec"] != 1.0e-3 or user_dict["SCF"]["guess_screen"] != 12.0:
-        raise RuntimeError("SCF { guess_prec, guess_screen } are not used with WaveFunction { method = mcscf/dmrg }: set them in MCSCF { }")
+        raise RuntimeError(
+            "SCF { guess_prec, guess_screen } are not used with WaveFunction { method = mcscf/dmrg }: set them in MCSCF { }"
+        )
 
     unsupported = []
     if user_dict["GeometryOptimizer"]["run"]:
@@ -110,14 +113,22 @@ def check_mcscf_input(user_dict, wf_dict, mol_dict):
         unsupported.append("WaveFunction { restricted = false }")
     if wf_dict["relativity_name"] != "None":
         unsupported.append("WaveFunction { relativity }")
-    if wf_dict["environment_name"] != "None":
+    if user_dict["WaveFunction"]["environment"].lower() != "none":
         unsupported.append("WaveFunction { environment }")
     if user_dict["ExternalFields"]["electric_field"]:
         unsupported.append("ExternalFields { electric_field }")
     if json.loads(user_dict["Pseudopotential"]["pp_files"]):
         unsupported.append("Pseudopotential { pp_files }")
     props = user_dict["Properties"]
-    for key in ["polarizability", "magnetizability", "nmr_shielding", "hirshfeld_charges", "population_analysis", "plot_density"]:
+    for key in [
+        "polarizability",
+        "magnetizability",
+        "nmr_shielding",
+        "geometric_derivative",
+        "hirshfeld_charges",
+        "population_analysis",
+        "plot_density",
+    ]:
         if props[key]:
             unsupported.append(f"Properties {{ {key} = true }}")
     if props["plot_orbitals"]:

@@ -54,15 +54,21 @@ negative = [
     ("g_geometry_optimizer", make(extra="GeometryOptimizer {\n  run = true\n}"), "GeometryOptimizer"),
     ("h_pseudopotential", make(extra="Pseudopotential {\n  pp_files = '{\"H\": \"x\"}'\n}"), "Pseudopotential"),
     ("i_polarizability", make(extra="Properties {\n  polarizability = true\n}"), "polarizability"),
+    ("h2o_anion2_too_small", make(mol=H2O, charge=-2, mcscf="n_orbitals = 4"), "at least 6"),
+    ("scf_guess_prec", make(extra="SCF {\n  guess_prec = 1e-4\n}"), "SCF { guess_prec"),
+    ("geometric_derivative", make(extra="Properties {\n  geometric_derivative = true\n}"), "geometric_derivative"),
     ("j_old_external_solver", make(extra="ExternalSolver {\n  method = chemtensor\n}"), "ExternalSolver"),
     ("k_old_num_sweeps", make(extra="CISolver {\n  num_sweeps = 4\n}"), "num_sweeps"),
     ("l1_relativity", make(wf="relativity = zora"), "relativity"),
+    ("l2_pcm_pb", make(wf="environment = pcm_pb"), "environment"),
     ("l2_pcm", make(wf="environment = pcm"), "environment"),
     ("l3_electric_field", make(extra="ExternalFields {\n  electric_field = [0.0, 0.0, 0.01]\n}"), "electric_field"),
 ]
 
 # (name, input, expected value of mcscf_calculation/ci_solver/method)
 positive = [(m, make(method=m), "dmrg") for m in ["mcscf", "casscf", "dmrg", "dmrg-casscf", "chemtensor"]]
+positive.append(("h2o_cas_eq_hf", make(mol=H2O, mcscf="n_orbitals = 5"), "dmrg"))
+positive.append(("h2o_cation2", make(mol=H2O, charge=2, mcscf="n_orbitals = 4"), "dmrg"))
 positive.append(("mcscf_ci_chemtensor", make(method="mcscf", extra="CISolver {\n  method = chemtensor\n}"), "dmrg"))
 
 
@@ -99,7 +105,7 @@ for name, text, ci_method in positive:
             "scf_calculation" not in prog
             and mcscf.get("ci_solver", {}).get("method") == ci_method
             and "mcscf_solver" in mcscf
-            and mcscf["n_orbitals"] == 2
+            and mcscf["n_orbitals"] >= 2
             # guess_prec defaults to world_prec
             and mcscf["initial_guess"]["prec"] == 1.0e-3
         )
@@ -120,7 +126,7 @@ if not ok:
     ierr += 137
 
 # SCF input is unchanged by the MCSCF routing
-child = dryrun("scf_hf", make(method="hf", mcscf="").replace("MCSCF {\n  \n}\n", ""))
+child = dryrun("scf_hf", make(method="hf", mcscf=""))
 ok = child.returncode == 0
 if ok:
     prog = json.loads((Path(options.work_dir) / "scf_hf.json").read_text())["input"]
