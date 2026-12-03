@@ -23,6 +23,7 @@
 # <https://mrchem.readthedocs.io/>
 #
 
+import json
 import math
 
 from .helpers import (parse_wf_method, write_rsp_calc, write_scf_fock,
@@ -43,20 +44,10 @@ def translate_input(user_dict):
         origin = [pc["angstrom2bohrs"] * r for r in origin]
 
     wf_dict = parse_wf_method(user_dict)
-    if wf_dict["method_type"] == "mcscf":
-        if user_dict["GeometryOptimizer"]["run"]:
-            raise RuntimeError(
-                "GeometryOptimizer { run = true } is not available with WaveFunction.method = mcscf/dmrg"
-            )
-    elif user_dict["MCSCF"]["n_orbitals"] != 0:
-        raise RuntimeError(
-            "MCSCF { n_orbitals } is set, but WaveFunction.method is '"
-            + user_dict["WaveFunction"]["method"]
-            + "': use WaveFunction { method = mcscf } or dmrg to run the MCSCF"
-        )
 
     # prepare bits and pieces
     mol_dict = write_molecule(user_dict, origin)
+    check_mcscf_input(user_dict, wf_dict, mol_dict)
     mpi_dict = write_mpi(user_dict)
     mra_dict = write_mra(user_dict, mol_dict)
     pseudo_potential_dict = write_pseudo_potential(user_dict, mol_dict)
@@ -84,6 +75,57 @@ def translate_input(user_dict):
         program_dict["scf_calculation"] = scf_dict
         program_dict["rsp_calculations"] = write_rsp_calculations(user_dict, mol_dict, origin)
     return program_dict
+
+
+def check_mcscf_input(user_dict, wf_dict, mol_dict):
+    """Reject MCSCF input that cannot run, and old-style MCSCF input without WaveFunction.method = mcscf/dmrg.
+    Every message names the keyword to change."""
+    if wf_dict["method_type"] != "mcscf":
+        if user_dict["MCSCF"]["n_orbitals"] != 0:
+            raise RuntimeError(
+                f"MCSCF {{ n_orbitals }} is set, but WaveFunction {{ method }} is '{user_dict['WaveFunction']['method']}': "
+                "use WaveFunction { method = mcscf } or dmrg to run the MCSCF"
+            )
+        return
+
+    n_orbitals = user_dict["MCSCF"]["n_orbitals"]
+    n_electrons = sum(PT[atom["atom"].lower()].Z for atom in mol_dict["coords"]) - mol_dict["charge"]
+    if n_orbitals < 1:
+        raise RuntimeError("MCSCF { n_orbitals } is required and must be at least 1 (number of active spatial orbitals)")
+    if n_orbitals < n_electrons // 2:
+        raise RuntimeError(
+            f"MCSCF {{ n_orbitals = {n_orbitals} }} is too small: the molecule has {n_electrons} electrons "
+            f"and needs at least {n_electrons // 2} orbitals"
+        )
+
+    if user_dict["SCF"]["guess_prec"] != 1.0e-3 or user_dict["SCF"]["guess_screen"] != 12.0:
+        raise RuntimeError("SCF { guess_prec, guess_screen } are not used with WaveFunction { method = mcscf/dmrg }: set them in MCSCF { }")
+
+    unsupported = []
+    if user_dict["GeometryOptimizer"]["run"]:
+        unsupported.append("GeometryOptimizer { run = true }")
+    if user_dict["DFT"]["functionals"].strip():
+        unsupported.append("DFT { functionals }")
+    if not user_dict["WaveFunction"]["restricted"]:
+        unsupported.append("WaveFunction { restricted = false }")
+    if wf_dict["relativity_name"] != "None":
+        unsupported.append("WaveFunction { relativity }")
+    if wf_dict["environment_name"] != "None":
+        unsupported.append("WaveFunction { environment }")
+    if user_dict["ExternalFields"]["electric_field"]:
+        unsupported.append("ExternalFields { electric_field }")
+    if json.loads(user_dict["Pseudopotential"]["pp_files"]):
+        unsupported.append("Pseudopotential { pp_files }")
+    props = user_dict["Properties"]
+    for key in ["polarizability", "magnetizability", "nmr_shielding", "hirshfeld_charges", "population_analysis", "plot_density"]:
+        if props[key]:
+            unsupported.append(f"Properties {{ {key} = true }}")
+    if props["plot_orbitals"]:
+        unsupported.append("Properties { plot_orbitals }")
+    if unsupported:
+        raise RuntimeError(
+            "Not available with WaveFunction { method = mcscf/dmrg }: " + ", ".join(unsupported) + ". Remove or change them."
+        )
 
 
 def write_mpi(user_dict):
@@ -210,8 +252,6 @@ def write_scf_calculation(user_dict, origin):
 
 
 def write_lag_calculations(user_dict):
-    wf_dict = parse_wf_method(user_dict)
-
     lag_dict = {}
     lag_dict["fock_operator"] = write_lag_fock(user_dict)
     lag_dict["initial_guess"] = write_lag_guess(user_dict)

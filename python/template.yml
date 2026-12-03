@@ -992,6 +992,8 @@ sections:
         docstring: |
           Screening parameter used in GTO evaluations, in number of standard deviations.
           Every coordinate beyond N StdDev from the Gaussian center is evaluated to zero.
+          Note that too aggressive screening is counter productive, because it leads to
+          a sharp cutoff in the resulting function which requires higher grid refinement.
           Negative value means no screening.
       - name: max_iter
         type: int

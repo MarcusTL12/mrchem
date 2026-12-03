@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+
+# Checks the translation (mrchem --dryrun) of MCSCF input: unsupported or incomplete input must be rejected with a
+# message that names the keyword to change, and valid input must give the expected program JSON.
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from tester import *  # isort:skip
+
+options = script_cli()
+
+H2 = "H 0.0 0.0 0.7\nH 0.0 0.0 -0.7"
+LIH = "Li 0.0 0.0 0.0\nH 0.0 0.0 3.0"
+H2O = "O 0.0 0.0 0.0\nH 0.0 1.4 1.1\nH 0.0 -1.4 1.1"
+
+
+def make(method="dmrg", mol=H2, charge=0, mcscf="n_orbitals = 2", wf="", extra="", top=""):
+    return f"""world_prec = 1.0e-3
+world_unit = bohr
+{top}
+WaveFunction {{
+  method = {method}
+  {wf}
+}}
+
+Molecule {{
+  charge = {charge}
+$coords
+{mol}
+$end
+}}
+
+MCSCF {{
+  {mcscf}
+}}
+
+{extra}
+"""
+
+
+# (name, input, expected error text or None)
+negative = [
+    ("a_no_n_orbitals", make(mcscf=""), "n_orbitals"),
+    ("b_h2o_n_orbitals_1", make(mol=H2O, mcscf="n_orbitals = 1"), "at least 5"),
+    ("c_lih_cation", make(mol=LIH, charge=1, mcscf="n_orbitals = 3"), "multiplicity"),
+    ("d_hf_with_mcscf", make(method="hf"), "MCSCF { n_orbitals }"),
+    ("e_dft_functionals", make(extra="DFT {\n$functionals\nSLATERX 1.0\n$end\n}"), "DFT { functionals }"),
+    ("f_unrestricted", make(wf="restricted = false"), "restricted"),
+    ("g_geometry_optimizer", make(extra="GeometryOptimizer {\n  run = true\n}"), "GeometryOptimizer"),
+    ("h_pseudopotential", make(extra="Pseudopotential {\n  pp_files = '{\"H\": \"x\"}'\n}"), "Pseudopotential"),
+    ("i_polarizability", make(extra="Properties {\n  polarizability = true\n}"), "polarizability"),
+    ("j_old_external_solver", make(extra="ExternalSolver {\n  method = chemtensor\n}"), "ExternalSolver"),
+    ("k_old_num_sweeps", make(extra="CISolver {\n  num_sweeps = 4\n}"), "num_sweeps"),
+    ("l1_relativity", make(wf="relativity = zora"), "relativity"),
+    ("l2_pcm", make(wf="environment = pcm"), "environment"),
+    ("l3_electric_field", make(extra="ExternalFields {\n  electric_field = [0.0, 0.0, 0.01]\n}"), "electric_field"),
+]
+
+# (name, input, expected value of mcscf_calculation/ci_solver/method)
+positive = [(m, make(method=m), "dmrg") for m in ["mcscf", "casscf", "dmrg", "dmrg-casscf", "chemtensor"]]
+positive.append(("mcscf_ci_chemtensor", make(method="mcscf", extra="CISolver {\n  method = chemtensor\n}"), "dmrg"))
+
+
+def dryrun(name, text):
+    path = Path(options.work_dir) / f"{name}.inp"
+    path.write_text(text)
+    command = [
+        str(Path(options.binary_dir).joinpath("mrchem").resolve()),
+        str(path),
+        f"--executable={options.binary_dir}/mrchem.x",
+        "-D",
+    ]
+    return subprocess.run(command, cwd=options.work_dir, capture_output=True, text=True)
+
+
+ierr = 0
+
+for name, text, expected in negative:
+    child = dryrun(name, text)
+    message = child.stdout + child.stderr
+    ok = child.returncode != 0 and expected in message
+    sys.stdout.write(f"negative {name}: {'ok' if ok else 'FAILED'}\n")
+    if not ok:
+        sys.stdout.write(f"expected an error containing '{expected}'; return code {child.returncode}\n{message}\n")
+        ierr += 137
+
+for name, text, ci_method in positive:
+    child = dryrun(name, text)
+    ok = child.returncode == 0
+    if ok:
+        prog = json.loads((Path(options.work_dir) / f"{name}.json").read_text())["input"]
+        mcscf = prog.get("mcscf_calculation", {})
+        ok = (
+            "scf_calculation" not in prog
+            and mcscf.get("ci_solver", {}).get("method") == ci_method
+            and "mcscf_solver" in mcscf
+            and mcscf["n_orbitals"] == 2
+            # guess_prec defaults to world_prec
+            and mcscf["initial_guess"]["prec"] == 1.0e-3
+        )
+    sys.stdout.write(f"positive {name}: {'ok' if ok else 'FAILED'}\n")
+    if not ok:
+        sys.stdout.write(f"{child.stdout}{child.stderr}\n")
+        ierr += 137
+
+# run = false: no solver block; guess_prec and guess_screen are taken from MCSCF
+child = dryrun("run_false", make(mcscf="n_orbitals = 2\n  run = false\n  guess_prec = 1e-5\n  guess_screen = 8.0"))
+ok = child.returncode == 0
+if ok:
+    mcscf = json.loads((Path(options.work_dir) / "run_false.json").read_text())["input"]["mcscf_calculation"]
+    ok = "mcscf_solver" not in mcscf and mcscf["initial_guess"]["prec"] == 1e-5 and mcscf["initial_guess"]["screen"] == 8.0
+sys.stdout.write(f"positive run_false: {'ok' if ok else 'FAILED'}\n")
+if not ok:
+    sys.stdout.write(f"{child.stdout}{child.stderr}\n")
+    ierr += 137
+
+# SCF input is unchanged by the MCSCF routing
+child = dryrun("scf_hf", make(method="hf", mcscf="").replace("MCSCF {\n  \n}\n", ""))
+ok = child.returncode == 0
+if ok:
+    prog = json.loads((Path(options.work_dir) / "scf_hf.json").read_text())["input"]
+    ok = "scf_calculation" in prog and "mcscf_calculation" not in prog
+sys.stdout.write(f"positive scf_hf: {'ok' if ok else 'FAILED'}\n")
+if not ok:
+    sys.stdout.write(f"{child.stdout}{child.stderr}\n")
+    ierr += 137
+
+sys.exit(ierr)
