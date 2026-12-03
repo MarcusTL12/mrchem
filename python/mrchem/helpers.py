@@ -327,8 +327,6 @@ def write_lag_solver(user_dict):
         "max_iter": lag_dict["max_iter"],
         "energy_thrs": lag_dict["energy_thrs"],
         "force_complex": lag_dict["force_complex"],
-        "file_chk": lag_dict["path_checkpoint"] + "/phi_scf",
-        "checkpoint": lag_dict["write_checkpoint"],
         "localize": lag_dict["localize"],
         "kain": lag_dict["kain"],
         "prec": prec,
@@ -348,7 +346,6 @@ def write_external_solver(user_dict):
         "start_from_previous_mps": ext_dict["start_from_previous_mps"],
         "mps_seed": ext_dict["mps_seed"],
         "site_order": ext_dict["site_order"].lower(),
-        "site_order_source": ext_dict["site_order_source"].lower(),
         "reorder_every_iter": ext_dict["reorder_every_iter"],
         "reorder_thrs": ext_dict["reorder_thrs"],
         "dmrg_threads": ext_dict["dmrg_threads"],
@@ -417,12 +414,6 @@ def write_scf_plot(user_dict):
                 for k in plot_dict["plotter"].keys()
             }
     return plot_dict
-
-# empty template
-def write_lag_plot():
-    plot_dict = {}
-    return plot_dict
-
 
 def write_rsp_calc(omega, user_dict, origin):
     wf_dict = parse_wf_method(user_dict)

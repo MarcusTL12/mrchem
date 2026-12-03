@@ -1176,8 +1176,6 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
         return json_out;
     }
 
-    //if (json_lag.contains("properties")) driver::init_properties(json_lag["properties"], mol);
-
     ///////////////////////////////////////////////////////////
     ////////////////   Building Fock Operator   ///////////////
     ///////////////////////////////////////////////////////////
@@ -1190,10 +1188,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     ///////////////////////////////////////////////////////////
     print_utils::headline(0, "Computing Initial Guess Wavefunction");
     const auto &json_guess = json_lag["initial_guess"];
-    if (lag::guess_orbitals(json_guess, mol, norbs)) {
-        //lag::guess_energy(json_guess, mol, F);
-        //json_out["initial_energy"] = mol.getSCFEnergy().json();
-    } else {
+    if (!lag::guess_orbitals(json_guess, mol, norbs)) {
         json_out["success"] = false;
         return json_out;
     }
@@ -1256,12 +1251,9 @@ bool driver::lag::guess_orbitals(const json &json_guess, Molecule &mol, int norb
     int Ne = mol.getNElectrons(); // total electrons
     
     // Fill orbital vector
-    // auto &nucs = mol.getNuclei(); // This is unused
     auto &Phi = mol.getOrbitals();
-    // BUG: it allocates automatically 2 electrons per orbital!
+    // Paired orbitals start with 2 electrons each; the occupations are corrected below
     for (auto p = 0; p < norbs; p++) Phi.push_back(Orbital(SPIN::Paired));
-    //for (auto p = 0; p < norbs; p++) Phi.push_back(Orbital(SPIN::Alpha));
-    //for (auto p = 0; p < norbs; p++) Phi.push_back(Orbital(SPIN::Beta));
 
     Phi.distribute();
 
@@ -1276,7 +1268,6 @@ bool driver::lag::guess_orbitals(const json &json_guess, Molecule &mol, int norb
     }
     for (unsigned int i = Ne/2; i < norbs; i++){
         default_occs[i] = 0;
-        //default_occs[i+norbs] = 0;
     }
     mrchem::orbital::set_occupations(Phi, default_occs);
 

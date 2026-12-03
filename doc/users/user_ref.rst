@@ -1015,29 +1015,11 @@ User input reference
   
     **Default** ``False``
   
-    **Predicates**
-      - ``value >= 0``
-  
    :kain: Length of kain history 
   
     **Type** ``int``
   
     **Default** ``0``
-  
-   :write_checkpoint: Write orbitals to disk in each iteration, file name ``<path_checkpoint>/<X/Y>_rsp_<direction>_idx_<0..N>``.  
-  
-    **Type** ``bool``
-  
-    **Default** ``False``
-  
-   :path_checkpoint: Path to checkpoint files during SCF, used with ``write_checkpoint`` and ``chk`` guess. 
-  
-    **Type** ``str``
-  
-    **Default** ``checkpoint``
-  
-    **Predicates**
-      - ``value[-1] != '/'``
   
    :write_orbitals: Write final perturbed orbitals to disk, file name ``<path_orbitals>/<X/Y>_<p/a/b>_rsp_<direction>_idx_<0..Np/Na/Nb>``. 
   
@@ -1116,15 +1098,6 @@ User input reference
   
     **Predicates**
       - ``value.lower() in ['none', 'fiedler']``
-  
-   :site_order_source: Matrix used to decide the Fiedler order. Only 'exchange' (the exchange integrals K_ij) is available. 
-  
-    **Type** ``str``
-  
-    **Default** ``exchange``
-  
-    **Predicates**
-      - ``value.lower() in ['exchange']``
   
    :reorder_every_iter: Whether to also reconsider the order at every orbital iteration (otherwise only before the first one). After a change of order the DMRG restarts from a random MPS. 
   

@@ -1000,20 +1000,6 @@ sections:
         default: 0
         docstring: |
           Length of kain history
-      - name: write_checkpoint
-        type: bool
-        default: false
-        docstring: |
-          Write orbitals to disk in each iteration, file name
-          ``<path_checkpoint>/<X/Y>_rsp_<direction>_idx_<0..N>``. 
-      - name: path_checkpoint
-        type: str
-        default: checkpoint
-        predicates:
-          - value[-1] != '/'
-        docstring: |
-          Path to checkpoint files during SCF, used with ``write_checkpoint``
-          and ``chk`` guess.
       - name: write_orbitals
         type: bool
         default: false
@@ -1078,13 +1064,6 @@ sections:
           Order of the orbitals in the DMRG chain. 'none' keeps the order of the input orbitals. 'fiedler' puts strongly
           coupled orbitals next to each other (Fiedler vector of the exchange matrix), which lowers the energy at a given
           max_vdim. The bond dimensions are printed in chain order.
-      - name: site_order_source
-        type: str
-        default: exchange
-        predicates:
-          - value.lower() in ['exchange']
-        docstring: |
-          Matrix used to decide the Fiedler order. Only 'exchange' (the exchange integrals K_ij) is available.
       - name: reorder_every_iter
         type: bool
         default: false

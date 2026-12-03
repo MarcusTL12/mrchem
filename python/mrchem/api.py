@@ -216,14 +216,6 @@ def write_lag_calculations(user_dict):
         lag_dict["lag_solver"] = write_lag_solver(user_dict)
 
     lag_dict["n_orbitals"] = user_dict["Lagrangian"]["n_orbitals"]
-    
-    #prop_dict = write_scf_properties(user_dict, origin)
-    #if len(prop_dict) > 0:
-    #    lag_dict["properties"] = prop_dict
-
-    #plot_dict = write_lag_plot(user_dict)
-    #if len(plot_dict) > 0:
-    #    lag_dict["plots"] = plot_dict
 
     return lag_dict
 
