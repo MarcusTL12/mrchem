@@ -1182,6 +1182,7 @@ json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
         if (mrcpp::mpi::wrk_rank == 0) S.printResults(); // solver-specific results (master only)
         mrcpp::print::separator(0, '=', 2);
     }
+    mol.printProperties();
 
     json json_props = mol.json();
     json_props.erase("scf_energy");
@@ -1217,6 +1218,8 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     const auto &json_fock = json_lag["fock_operator"];
     driver::build_fock_operator(json_fock, mol, F, 0);
 
+    driver::init_properties(json_lag["properties"], mol);
+
     ///////////////////////////////////////////////////////////
     ///////////////   Setting Up Initial Guess   //////////////
     ///////////////////////////////////////////////////////////
@@ -1230,6 +1233,8 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     // run = false: stop after the initial guess (the CI solver constructor is collective, so no rank builds one)
     if (!json_lag.contains("mcscf_solver")) {
         print_utils::text(0, "MCSCF          ", "initial guess only, no MCSCF density");
+        scf::calc_properties(json_lag["properties"], mol, json_fock); // of the guess determinant
+        mol.printProperties();
         if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
         return json_out;
     }
@@ -1271,6 +1276,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     auto &Phi = mol.getOrbitals();
     Phi = solver.get_orbitals();
     set_natural_orbitals(*ci_solver, Phi, prec);
+    scf::calc_properties(json_lag["properties"], mol, json_fock); // trace over the natural orbitals, weighted by occ()
     json_out["properties"] = print_lagrangian_results(mol, *ci_solver);
     if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
 

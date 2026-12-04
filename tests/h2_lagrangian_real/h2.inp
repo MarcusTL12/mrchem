@@ -21,6 +21,10 @@ MCSCF {
   kain = 0
 }
 
+Properties {
+  quadrupole_moment = true
+}
+
 CISolver {
   mps_seed = 12345
   max_bond_dim = 1000

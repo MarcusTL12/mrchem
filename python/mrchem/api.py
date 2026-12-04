@@ -65,7 +65,7 @@ def translate_input(user_dict):
         "constants": user_dict["Constants"],
     }
     if wf_dict["method_type"] == "mcscf":
-        program_dict["mcscf_calculation"] = write_lag_calculations(user_dict)
+        program_dict["mcscf_calculation"] = write_lag_calculations(user_dict, origin)
     else:
         scf_dict = write_scf_calculation(user_dict, origin)
         if mol_dict["pseudopotentials"]["use_pp"]:
@@ -96,6 +96,12 @@ def check_mcscf_input(user_dict, wf_dict, mol_dict):
         raise RuntimeError(
             f"MCSCF {{ n_orbitals = {n_orbitals} }} is too small: the molecule has {n_electrons} electrons "
             f"and needs at least {n_electrons // 2} orbitals"
+        )
+    if n_orbitals == 1 and user_dict["CISolver"]["method"] == "dmrg":
+        # ChemTensor's two-site DMRG needs two sites (one site: undefined energy)
+        raise RuntimeError(
+            "MCSCF { n_orbitals = 1 } is not supported by the DMRG CI solver: "
+            "one orbital is the HF determinant, use WaveFunction { method = hf }"
         )
 
     # the literals are the template defaults of SCF { guess_prec, guess_screen }
@@ -262,7 +268,7 @@ def write_scf_calculation(user_dict, origin):
 ############################################################
 
 
-def write_lag_calculations(user_dict):
+def write_lag_calculations(user_dict, origin):
     lag_dict = {}
     lag_dict["fock_operator"] = write_lag_fock(user_dict)
     lag_dict["initial_guess"] = write_lag_guess(user_dict)
@@ -277,6 +283,9 @@ def write_lag_calculations(user_dict):
 
     if user_dict["MCSCF"]["run"]:
         lag_dict["mcscf_solver"] = write_lag_solver(user_dict)
+
+    # only dipole and quadrupole moments: check_mcscf_input rejects the other properties
+    lag_dict["properties"] = write_scf_properties(user_dict, origin)
 
     lag_dict["n_orbitals"] = user_dict["MCSCF"]["n_orbitals"]
 

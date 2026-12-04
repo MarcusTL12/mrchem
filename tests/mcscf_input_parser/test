@@ -57,6 +57,7 @@ negative = [
     ("h2o_anion2_too_small", make(mol=H2O, charge=-2, mcscf="n_orbitals = 4"), "at least 6"),
     ("scf_guess_prec", make(extra="SCF {\n  guess_prec = 1e-4\n}"), "SCF { guess_prec"),
     ("geometric_derivative", make(extra="Properties {\n  geometric_derivative = true\n}"), "geometric_derivative"),
+    ("one_orbital", make(mcscf="n_orbitals = 1"), "n_orbitals = 1"),
     ("max_iter_0", make(mcscf="n_orbitals = 2\n  max_iter = 0"), "max_iter"),
     ("j_old_external_solver", make(extra="ExternalSolver {\n  method = chemtensor\n}"), "ExternalSolver"),
     ("k_old_num_sweeps", make(extra="CISolver {\n  num_sweeps = 4\n}"), "num_sweeps"),

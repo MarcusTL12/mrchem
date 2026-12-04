@@ -219,6 +219,9 @@
       "kain": int,                           # Length of KAIN history
       "prec": float                          # Precision of the orbital update
     },
+    "properties": {                          # Only dipole_moment and quadrupole_moment, as in scf_calculation;
+                                             # computed from the natural orbitals and occupations
+    },
     "n_orbitals": int                        # Number of active spatial orbitals
   },
   "rsp_calculations": {                      # Collection of response calculations
