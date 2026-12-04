@@ -1141,10 +1141,20 @@ void set_natural_orbitals(const CISolver &S, OrbitalVector &Phi, double prec) {
     orbital::set_occupations(Phi, nat_occ);
 }
 
+/** @brief The "properties" JSON record of a Lagrangian calculation: the molecule record without the SCF energy, orbital
+ * energies and orbital positions, which are not computed here */
+json lagrangian_properties(const Molecule &mol) {
+    json json_props = mol.json();
+    json_props.erase("scf_energy");
+    json_props.erase("orbital_energies");
+    json_props.erase("orbital_positions");
+    return json_props;
+}
+
 /** @brief Final output of the Lagrangian calculation: geometry, energies, natural occupations, bond dimension
  *
- * Returns the "properties" JSON record (the molecule record without the SCF energy and orbital energies, which are not
- * computed here, plus the Lagrangian energy and the natural occupations of the orbitals from set_natural_orbitals).
+ * Returns the "properties" JSON record (lagrangian_properties, plus the Lagrangian energy and the natural occupations of
+ * the orbitals from set_natural_orbitals).
  */
 json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
     print_utils::headline(0, "Printing Lagrangian Results");
@@ -1184,10 +1194,7 @@ json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
     }
     mol.printProperties();
 
-    json json_props = mol.json();
-    json_props.erase("scf_energy");
-    json_props.erase("orbital_energies");
-    json_props.erase("orbital_positions");
+    json json_props = lagrangian_properties(mol);
     json_props["mcscf_energy"] = {{"E_el", E_el}, {"E_nuc", E_nuc}, {"E_tot", E_tot}};
     json_props["natural_occupations"] = occupations;
     return json_props;
@@ -1208,6 +1215,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     if (norbs < 1) {
         MSG_ERROR("Invalid number of orbitals");
         json_out["success"] = false;
+        json_out["properties"] = lagrangian_properties(mol);
         return json_out;
     }
 
@@ -1218,8 +1226,6 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     const auto &json_fock = json_lag["fock_operator"];
     driver::build_fock_operator(json_fock, mol, F, 0);
 
-    driver::init_properties(json_lag["properties"], mol);
-
     ///////////////////////////////////////////////////////////
     ///////////////   Setting Up Initial Guess   //////////////
     ///////////////////////////////////////////////////////////
@@ -1227,15 +1233,18 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     const auto &json_guess = json_lag["initial_guess"];
     if (!lag::guess_orbitals(json_guess, mol, norbs)) {
         json_out["success"] = false;
+        json_out["properties"] = lagrangian_properties(mol);
         return json_out;
     }
 
     // run = false: stop after the initial guess (the CI solver constructor is collective, so no rank builds one)
     if (!json_lag.contains("mcscf_solver")) {
         print_utils::text(0, "MCSCF          ", "initial guess only, no MCSCF density");
+        driver::init_properties(json_lag["properties"], mol);
         scf::calc_properties(json_lag["properties"], mol, json_fock); // of the guess determinant
         mol.printProperties();
         if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
+        json_out["properties"] = lagrangian_properties(mol);
         return json_out;
     }
 
@@ -1277,9 +1286,13 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     auto &Phi = mol.getOrbitals();
     Phi = solver.get_orbitals();
     set_natural_orbitals(*ci_solver, Phi, prec);
-    scf::calc_properties(json_lag["properties"], mol, json_fock); // trace over the natural orbitals, weighted by occ()
+    // as SCF: properties and orbital files only after a converged optimization
+    if (json_out["success"]) {
+        driver::init_properties(json_lag["properties"], mol);
+        scf::calc_properties(json_lag["properties"], mol, json_fock); // trace over the natural orbitals, weighted by occ()
+    }
     json_out["properties"] = print_lagrangian_results(mol, *ci_solver);
-    if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
+    if (json_out["success"] and json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
 
     return json_out;
 }

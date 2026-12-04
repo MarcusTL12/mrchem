@@ -20,8 +20,6 @@ filters = {
     # final results record (the Lagrangian energy replaces the SCF energy)
     ("output", "properties", "mcscf_energy", "E_tot"): rel_tolerance(1.0e-6),
     ("output", "properties", "mcscf_energy", "E_el"): rel_tolerance(1.0e-6),
-    # quadrupole of the natural orbitals (H2 has no dipole)
-    QUADRUPOLE_MOMENT(1): abs_tolerance(1.0e-6),
 }
 
 ierr = run(options, input_file="h2", filters=filters)

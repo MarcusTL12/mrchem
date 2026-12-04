@@ -81,8 +81,7 @@ int main(int argc, char **argv) {
         json_out["schema_name"] = "mrchem_output";
         json_out["schema_version"] = 1;
         // Computed values
-        // the final results record; after an early failure only the molecule
-        json_out["properties"] = lag_out.contains("properties") ? lag_out["properties"] : mol.json();
+        json_out["properties"] = lag_out["properties"]; // set on every exit of lag::run
         lag_out.erase("properties");
         json_out["mcscf_calculation"] = lag_out;
         // Global success field: true if the Lagrangian optimization succeeded
