@@ -216,6 +216,10 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         json_cycle["energy_update"] = err_p;
         json_cycle["restarted"] = S.was_restarted();
         json_cycle["ci_solver"] = S.cycle_json();
+        const bool updated = not converged and nIter < this->maxIter - 1;
+        // after the update of the first two cycles: localize, or (as SCF diagonalizes) rotate to the natural orbitals
+        const bool rotate_orbitals = updated and nIter < 2;
+        json_cycle["orbital_rotation"] = rotate_orbitals ? json(this->localize ? "localization" : "natural") : json(nullptr);
         auto pprec = Printer::getPrecision();
         if (plevel < 1) printConvergenceRow(nIter);
         if (plevel >= 1) {
@@ -226,12 +230,12 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
             print_utils::scalar(1, "Total energy", S.get_energy(), "(au)", 2 * pprec);
             print_utils::scalar(1, "Energy update", err_p, "(au)", pprec, true);
             if (S.was_restarted()) print_utils::text(1, "CI solver restarted", "new CI problem, KAIN cleared, cannot count as converged");
+            if (rotate_orbitals) print_utils::text(1, "Orbital rotation", this->localize ? "localization after the update" : "natural orbitals after the update");
             mrcpp::print::separator(1, '=', 2);
         }
 
         // update orbitals (not needed if converged or in the last iteration)
         Timer t_upd(false);
-        const bool updated = not converged and nIter < this->maxIter - 1;
         if (updated) {
             t_upd.resume();
             // Lagrange multipliers, natural orbitals and Helmholtz coefficients on the master, broadcast to all workers
@@ -259,6 +263,11 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
 
             // reinforce orthonormalization immediately (Loewdin: Phi = S^(-1/2) Phi)
             ComplexMatrix S_m12 = orbital::calc_lowdin_matrix(*this->orbitals);
+            if (rotate_orbitals and not this->localize) {
+                // natural orbitals of this cycle's 1-RDM (basis_change, as in orbital_update), in the same rotate
+                S_m12 = S_m12 * S.get_basis_change()->transpose();
+                if (kain) kain->clear();
+            }
             if (this->real_orbitals) S_m12 = S_m12.real().cast<ComplexDouble>();
             mrcpp::rotate(*this->orbitals, S_m12, this->prec);
 
@@ -286,7 +295,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         if (converged) break;
 
         // not after the last cycle: the final 1-RDM must belong to the final orbitals
-        if (this->localize and nIter < 2 and nIter < this->maxIter - 1) {
+        if (rotate_orbitals and this->localize) {
             ComplexMatrix tmpfock(orbitals->size(), orbitals->size());
             orbital::localize(this->prec, *this->orbitals, tmpfock);
             if (kain) kain->clear();
