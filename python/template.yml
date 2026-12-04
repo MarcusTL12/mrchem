@@ -1001,18 +1001,24 @@ sections:
           Negative value means no screening.
       - name: max_iter
         type: int
-        default: 30
+        default: 100
         predicates:
           - value >= 1
         docstring: |
           Maximum number of MCSCF cycles (CI solution and orbital update).
+      - name: orbital_thrs
+        type: float
+        default: 10 * user['world_prec']
+        docstring: |
+          Convergence threshold for orbital residuals (largest norm of the orbital update of a cycle).
+          Negative value: not checked. Dipole and quadrupole moments have an error of the order of
+          the orbital residual.
       - name: energy_thrs
         type: float
-        default: user['world_prec']
+        default: -1.0
         docstring: |
-          Convergence threshold for the change of the total energy between cycles (the only convergence
-          criterion). Dipole and quadrupole moments have an error of the order of the orbital residual,
-          roughly the square root of this threshold: use a tighter value for accurate properties.
+          Convergence threshold for the change of the total energy between cycles. Negative value:
+          not checked. The calculation converges when every active criterion is met.
       - name: force_complex
         type: bool
         default: false

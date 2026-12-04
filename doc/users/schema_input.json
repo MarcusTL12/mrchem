@@ -213,6 +213,7 @@
     },
     "mcscf_solver": {                        # Only if MCSCF.run is true (otherwise: initial guess only)
       "max_iter": int,                       # Maximum number of cycles
+      "orbital_thrs": float,                 # Orbital residual convergence threshold (max over orbitals)
       "energy_thrs": float,                  # Energy convergence threshold
       "force_complex": bool,                 # Use complex orbitals throughout
       "localize": bool,                      # Localize the active orbitals before each cycle

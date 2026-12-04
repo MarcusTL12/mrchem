@@ -1258,6 +1258,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     ///////////////////////////////////////////////////////////
     auto max_iter = json_lag["mcscf_solver"]["max_iter"];
     auto prec = json_lag["mcscf_solver"]["prec"];
+    auto orbital_thrs = json_lag["mcscf_solver"]["orbital_thrs"];
     auto energy_thrs = json_lag["mcscf_solver"]["energy_thrs"];
     auto force_complex = json_lag["mcscf_solver"]["force_complex"];
     auto localize = json_lag["mcscf_solver"]["localize"];
@@ -1266,7 +1267,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     LagrangianSolver solver(prec);
     solver.setMaxIterations(max_iter);
     solver.set_force_complex(force_complex);
-    solver.setThreshold(-1.0, energy_thrs); // no orbital threshold: convergence only on the energy
+    solver.setThreshold(orbital_thrs, energy_thrs);
     solver.setLocalize(localize);
     solver.setHistory(kain);
 

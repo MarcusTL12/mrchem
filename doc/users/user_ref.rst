@@ -1007,10 +1007,16 @@ User input reference
   
     **Type** ``int``
   
-    **Default** ``30``
+    **Default** ``100``
   
     **Predicates**
       - ``value >= 1``
+  
+   :energy_thrs: Convergence threshold for the change of the total energy between cycles. Negative value: not checked. The calculation converges when every active criterion is met. 
+  
+    **Type** ``float``
+  
+    **Default** ``-1.0``
   
    :force_complex: Use complex orbitals throughout. By default, the orbitals are kept real whenever possible (real initial orbitals and real integrals), and switched to complex only if needed. 
   
@@ -1045,11 +1051,11 @@ User input reference
     **Predicates**
       - ``value[-1] != '/'``
   
-   :energy_thrs: Convergence threshold for the change of the total energy between cycles (the only convergence criterion). Dipole and quadrupole moments have an error of the order of the orbital residual, roughly the square root of this threshold: use a tighter value for accurate properties. 
+   :orbital_thrs: Convergence threshold for orbital residuals (largest norm of the orbital update of a cycle). Negative value: not checked. Dipole and quadrupole moments have an error of the order of the orbital residual. 
   
     **Type** ``float``
   
-    **Default** ``user['world_prec']``
+    **Default** ``10 * user['world_prec']``
   
    :guess_prec: Precision parameter used in construction of the initial guess (GTO orbitals). 
   

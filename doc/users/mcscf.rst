@@ -32,8 +32,6 @@ Hartree-Fock calculation in ``initial_guess/`` (see below)::
 
     MCSCF {
       n_orbitals = 6
-      max_iter = 30
-      energy_thrs = 1.0e-8
       localize = true
     }
 
@@ -61,11 +59,14 @@ input sections are not used with these methods.
 least half the number of electrons, and at least 2 with the DMRG solver.
 ``MCSCF { run = false }`` stops after the initial guess.
 
-The calculation converges on the change of the total energy between cycles
-(``MCSCF { energy_thrs }``, default ``world_prec``). The orbitals then still have
-a residual of roughly the square root of that threshold, which enters the
-dipole and quadrupole moments to first order. Use a tighter ``energy_thrs`` (and
-a larger ``max_iter``) when the moments matter.
+Convergence is checked as in the SCF: on the largest orbital residual (the norm
+of the orbital update of a cycle, ``MCSCF { orbital_thrs }``, default
+``10 * world_prec``) and on the change of the total energy between cycles
+(``MCSCF { energy_thrs }``, default off). A negative threshold switches its
+criterion off; the calculation converges when every active criterion is met,
+within ``MCSCF { max_iter }`` cycles (default 100). The orbital residual enters
+the dipole and quadrupole moments to first order: use a tighter
+``orbital_thrs`` when the moments matter.
 
 CI solver
 ---------

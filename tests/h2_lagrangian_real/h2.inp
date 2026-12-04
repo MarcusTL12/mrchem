@@ -16,6 +16,8 @@ MCSCF {
   guess_prec = 1e-4
   run = true
   max_iter = 3
+  orbital_thrs = -1.0
+  energy_thrs = 1.0e-4
   n_orbitals = 4
   localize = true
   kain = 0

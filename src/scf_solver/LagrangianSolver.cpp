@@ -95,7 +95,7 @@ void LagrangianSolver::set_complex_orbitals(CISolver &S) {
 
 /** @brief Print the parameter block of the calculation (print level 0) */
 void LagrangianSolver::printParameters(const CISolver &S) const {
-    std::stringstream o_iter, o_kain, o_thrs, o_prec;
+    std::stringstream o_iter, o_kain, o_thrs, o_thrs_o, o_prec;
     if (this->maxIter > 0)
         o_iter << this->maxIter;
     else
@@ -108,6 +108,10 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
         o_thrs << std::setprecision(5) << std::scientific << this->propThrs;
     else
         o_thrs << "Off";
+    if (this->orbThrs < 0.0)
+        o_thrs_o << "Off";
+    else
+        o_thrs_o << std::setprecision(5) << std::scientific << this->orbThrs;
     o_prec << std::setprecision(5) << std::scientific << this->prec;
 
     mrcpp::print::separator(0, '~');
@@ -118,7 +122,7 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
     print_utils::text(0, "Orbitals           ", this->real_orbitals ? "Real" : "Complex");
     print_utils::text(0, "Max iterations     ", o_iter.str());
     print_utils::text(0, "Energy threshold   ", o_thrs.str());
-    print_utils::text(0, "Orbital threshold  ", "Off (residual not used)");
+    print_utils::text(0, "Orbital threshold  ", o_thrs_o.str());
     print_utils::text(0, "KAIN solver        ", o_kain.str());
     print_utils::text(0, "Localization       ", this->localize ? "Start and first two cycles" : "Off");
     print_utils::text(0, "Precision          ", o_prec.str());
@@ -195,11 +199,10 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         t_ci.stop();
 
         // check if converged (before the update, so that orbitals and last energy match)
-        // NOTE: no orbital threshold, convergence only on the energy
         this->property.push_back(S.get_energy());
         this->error.push_back(errors.norm()); // 2-norm of the orbital update that gave these orbitals (as the SCF residual)
         double err_p = getUpdate(this->property, this->property.size(), true);
-        converged = (nIter > 0) and checkConvergence(0.0, err_p);
+        converged = (nIter > 0) and checkConvergence(errors.maxCoeff(), err_p); // as SCF: largest orbital residual
         // a restarted CI solver (the CI problem changed, e.g. a new site order in the DMRG): the energy can jump (it is not a
         // converged step), and the old KAIN updates came from the previous problem, so they are dropped to be safe
         if (S.was_restarted()) {

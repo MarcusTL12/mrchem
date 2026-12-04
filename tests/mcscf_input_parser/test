@@ -110,6 +110,10 @@ for name, text, ci_method in positive:
             and mcscf["n_orbitals"] >= 2
             # guess_prec defaults to world_prec
             and mcscf["initial_guess"]["prec"] == 1.0e-3
+            # convergence defaults as in SCF
+            and abs(mcscf["mcscf_solver"]["orbital_thrs"] - 1.0e-2) < 1.0e-15
+            and mcscf["mcscf_solver"]["energy_thrs"] == -1.0
+            and mcscf["mcscf_solver"]["max_iter"] == 100
         )
     sys.stdout.write(f"positive {name}: {'ok' if ok else 'FAILED'}\n")
     if not ok:

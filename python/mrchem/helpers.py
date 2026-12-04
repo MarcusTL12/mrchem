@@ -338,6 +338,7 @@ def write_lag_solver(user_dict):
     lag_dict = user_dict["MCSCF"]
     solver_dict = {
         "max_iter": lag_dict["max_iter"],
+        "orbital_thrs": lag_dict["orbital_thrs"],
         "energy_thrs": lag_dict["energy_thrs"],
         "force_complex": lag_dict["force_complex"],
         "localize": lag_dict["localize"],
