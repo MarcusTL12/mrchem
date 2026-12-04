@@ -125,8 +125,6 @@ The input is rejected when an MCSCF method is combined with any of:
 | ``Properties`` other than dipole and      | no response or other properties for      |
 | quadrupole moments                        | MCSCF                                    |
 +-------------------------------------------+------------------------------------------+
-| ``SCF { guess_prec, guess_screen }``      | not used: set them in ``MCSCF { }``      |
-+-------------------------------------------+------------------------------------------+
 
 Renamed keywords
 ----------------

@@ -104,12 +104,6 @@ def check_mcscf_input(user_dict, wf_dict, mol_dict):
             "one orbital is the HF determinant, use WaveFunction { method = hf }"
         )
 
-    # the literals are the template defaults of SCF { guess_prec, guess_screen }
-    if user_dict["SCF"]["guess_prec"] != 1.0e-3 or user_dict["SCF"]["guess_screen"] != 12.0:
-        raise RuntimeError(
-            "SCF { guess_prec, guess_screen } are not used with WaveFunction { method = mcscf/dmrg }: set them in MCSCF { }"
-        )
-
     unsupported = []
     if user_dict["GeometryOptimizer"]["run"]:
         unsupported.append("GeometryOptimizer { run = true }")

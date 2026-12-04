@@ -55,7 +55,6 @@ negative = [
     ("h_pseudopotential", make(extra="Pseudopotential {\n  pp_files = '{\"H\": \"x\"}'\n}"), "Pseudopotential"),
     ("i_polarizability", make(extra="Properties {\n  polarizability = true\n}"), "polarizability"),
     ("h2o_anion2_too_small", make(mol=H2O, charge=-2, mcscf="n_orbitals = 4"), "at least 6"),
-    ("scf_guess_prec", make(extra="SCF {\n  guess_prec = 1e-4\n}"), "SCF { guess_prec"),
     ("geometric_derivative", make(extra="Properties {\n  geometric_derivative = true\n}"), "geometric_derivative"),
     ("one_orbital", make(mcscf="n_orbitals = 1"), "n_orbitals = 1"),
     ("max_iter_0", make(mcscf="n_orbitals = 2\n  max_iter = 0"), "max_iter"),
@@ -71,6 +70,7 @@ negative = [
 positive = [(m, make(method=m), "dmrg") for m in ["mcscf", "casscf", "dmrg", "dmrg-casscf", "chemtensor"]]
 positive.append(("h2o_cas_eq_hf", make(mol=H2O, mcscf="n_orbitals = 5"), "dmrg"))
 positive.append(("h2o_cation2", make(mol=H2O, charge=2, mcscf="n_orbitals = 4"), "dmrg"))
+positive.append(("scf_guess_prec", make(extra="SCF {\n  guess_prec = 1e-4\n  guess_screen = 10.0\n}"), "dmrg"))
 positive.append(("mcscf_ci_chemtensor", make(method="mcscf", extra="CISolver {\n  method = chemtensor\n}"), "dmrg"))
 
 
