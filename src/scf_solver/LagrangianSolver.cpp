@@ -282,7 +282,8 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         json_out["cycles"].push_back(json_cycle);
         if (converged) break;
 
-        if (this->localize and nIter < 2) {
+        // not after the last cycle: the final 1-RDM must belong to the final orbitals
+        if (this->localize and nIter < 2 and nIter < this->maxIter - 1) {
             ComplexMatrix tmpfock(orbitals->size(), orbitals->size());
             orbital::localize(this->prec, *this->orbitals, tmpfock);
             if (kain) kain->clear();

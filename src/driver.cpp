@@ -46,6 +46,7 @@
 
 #include "utils/MolPlotter.h"
 #include "utils/math_utils.h"
+#include "utils/mpi_bcast.h"
 #include "utils/print_utils.h"
 
 #include "chemistry/chemistry_utils.h"
@@ -1104,13 +1105,47 @@ json driver::rsp::run(const json &json_rsp, Molecule &mol) {
 }
 
 namespace {
+/** @brief Natural orbitals of the final 1-RDM
+ *
+ * The master diagonalizes the final one_rdm (real solver in the real mode, Hermitian otherwise; largest occupation
+ * first). The orbitals become chi_m = sum_i U(m,i) phi_i with U = eigvecs^dagger, as in CISolver::diagonalize_1rdm,
+ * and get the natural occupations. The final one_rdm belongs to the final orbitals: no update follows the last solve().
+ * MPI: collective over the worker communicator (bcast and rotate); one_rdm is needed on the master only.
+ */
+DoubleVector set_natural_orbitals(const CISolver &S, OrbitalVector &Phi, double prec) {
+    const int L = Phi.size();
+    ComplexMatrix U = ComplexMatrix::Identity(L, L);
+    DoubleVector nat_occ = DoubleVector::Zero(L);
+    if (mrcpp::mpi::wrk_rank == 0) {
+        ComplexMatrix eigvecs;
+        DoubleVector eigvals;
+        if (S.is_real()) {
+            Eigen::SelfAdjointEigenSolver<DoubleMatrix> es(S.get_one_rdm()->real());
+            eigvecs = es.eigenvectors().cast<ComplexDouble>();
+            eigvals = es.eigenvalues();
+        } else {
+            Eigen::SelfAdjointEigenSolver<ComplexMatrix> es(*S.get_one_rdm());
+            eigvecs = es.eigenvectors();
+            eigvals = es.eigenvalues();
+        }
+        for (int i = 0; i < L; i++) {
+            U.row(i) = eigvecs.col(L - 1 - i).adjoint();
+            nat_occ(i) = eigvals(L - 1 - i);
+        }
+    }
+    mpi_utils::bcast(U);
+    mpi_utils::bcast(nat_occ);
+    Phi = orbital::rotate(Phi, U.transpose(), prec); // rotate: Psi_i = sum_j M(j,i) Phi_j
+    orbital::set_occupations(Phi, nat_occ);
+    return nat_occ;
+}
+
 /** @brief Final output of the Lagrangian calculation: geometry, energies, natural occupations, bond dimension
  *
  * Returns the "properties" JSON record (the molecule record without the SCF energy and orbital energies, which are not
- * computed here, plus the Lagrangian energy and the natural occupations). The occupations are the eigenvalues of the
- * final 1-RDM, computed on the master (no collectives; the matrix is only read).
+ * computed here, plus the Lagrangian energy and the natural occupations nat_occ from set_natural_orbitals).
  */
-json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
+json print_lagrangian_results(const Molecule &mol, const CISolver &S, const DoubleVector &nat_occ) {
     print_utils::headline(0, "Printing Lagrangian Results");
     mol.printGeometry();
 
@@ -1125,11 +1160,7 @@ json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
     print_utils::scalar(0, "Lagrangian total energy", E_tot, "(au)", 2 * pprec);
     mrcpp::print::separator(0, '=', 2);
 
-    std::vector<double> occupations;
-    if (mrcpp::mpi::wrk_rank == 0 and S.get_one_rdm()) {
-        Eigen::SelfAdjointEigenSolver<ComplexMatrix> es(*S.get_one_rdm(), Eigen::EigenvaluesOnly);
-        for (int i = es.eigenvalues().size() - 1; i >= 0; i--) occupations.push_back(es.eigenvalues()(i)); // descending
-    }
+    const std::vector<double> occupations(nat_occ.data(), nat_occ.data() + nat_occ.size());
     if (not occupations.empty()) {
         const int w0 = mrcpp::Printer::getWidth() - 1;
         mrcpp::print::header(0, "Natural occupations (final)");
@@ -1146,7 +1177,7 @@ json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
         }
         mrcpp::print::separator(0, '-');
         print_utils::scalar(0, "Sum of occupations", sum, "", 2 * pprec);
-        S.printResults(); // solver-specific results (master only)
+        if (mrcpp::mpi::wrk_rank == 0) S.printResults(); // solver-specific results (master only)
         mrcpp::print::separator(0, '=', 2);
     }
 
@@ -1197,6 +1228,7 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     // run = false: stop after the initial guess (the CI solver constructor is collective, so no rank builds one)
     if (!json_lag.contains("mcscf_solver")) {
         print_utils::text(0, "MCSCF          ", "initial guess only, no MCSCF density");
+        if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
         return json_out;
     }
 
@@ -1233,7 +1265,12 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
 
     json_out["mcscf_solver"] = solver.optimize(mol, F, *ci_solver);
     json_out["success"] = json_out["mcscf_solver"]["converged"];
-    json_out["properties"] = print_lagrangian_results(mol, *ci_solver);
+    // the molecule gets the natural orbitals of the final orbitals, with natural occupations
+    auto &Phi = mol.getOrbitals();
+    Phi = solver.get_orbitals();
+    const DoubleVector nat_occ = set_natural_orbitals(*ci_solver, Phi, prec);
+    json_out["properties"] = print_lagrangian_results(mol, *ci_solver, nat_occ);
+    if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
 
     return json_out;
 }
