@@ -997,7 +997,7 @@ User input reference
   
     **Default** ``0``
   
-   :guess_screen: Screening parameter used in GTO evaluations, in number of standard deviations. Every coordinate beyond N StdDev from the Gaussian center is evaluated to zero. Negative value means no screening. 
+   :guess_screen: Screening parameter used in GTO evaluations, in number of standard deviations. Every coordinate beyond N StdDev from the Gaussian center is evaluated to zero. Note that too aggressive screening is counter productive, because it leads to a sharp cutoff in the resulting function which requires higher grid refinement. Negative value means no screening. 
   
     **Type** ``float``
   
@@ -1008,6 +1008,9 @@ User input reference
     **Type** ``int``
   
     **Default** ``30``
+  
+    **Predicates**
+      - ``value >= 1``
   
    :force_complex: Use complex orbitals throughout. By default, the orbitals are kept real whenever possible (real initial orbitals and real integrals), and switched to complex only if needed. 
   

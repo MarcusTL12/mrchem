@@ -998,6 +998,8 @@ sections:
       - name: max_iter
         type: int
         default: 30
+        predicates:
+          - value >= 1
         docstring: |
           Maximum number of orbitals' optimization iterations.
       - name: energy_thrs

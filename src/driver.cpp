@@ -1112,7 +1112,7 @@ namespace {
  * and get the natural occupations. The final one_rdm belongs to the final orbitals: no update follows the last solve().
  * MPI: collective over the worker communicator (bcast and rotate); one_rdm is needed on the master only.
  */
-DoubleVector set_natural_orbitals(const CISolver &S, OrbitalVector &Phi, double prec) {
+void set_natural_orbitals(const CISolver &S, OrbitalVector &Phi, double prec) {
     const int L = Phi.size();
     ComplexMatrix U = ComplexMatrix::Identity(L, L);
     DoubleVector nat_occ = DoubleVector::Zero(L);
@@ -1121,10 +1121,12 @@ DoubleVector set_natural_orbitals(const CISolver &S, OrbitalVector &Phi, double 
         DoubleVector eigvals;
         if (S.is_real()) {
             Eigen::SelfAdjointEigenSolver<DoubleMatrix> es(S.get_one_rdm()->real());
+            if (es.info() != Eigen::Success) MSG_ABORT("Diagonalization of one-body RDM failed");
             eigvecs = es.eigenvectors().cast<ComplexDouble>();
             eigvals = es.eigenvalues();
         } else {
             Eigen::SelfAdjointEigenSolver<ComplexMatrix> es(*S.get_one_rdm());
+            if (es.info() != Eigen::Success) MSG_ABORT("Diagonalization of one-body RDM failed");
             eigvecs = es.eigenvectors();
             eigvals = es.eigenvalues();
         }
@@ -1137,15 +1139,14 @@ DoubleVector set_natural_orbitals(const CISolver &S, OrbitalVector &Phi, double 
     mpi_utils::bcast(nat_occ);
     Phi = orbital::rotate(Phi, U.transpose(), prec); // rotate: Psi_i = sum_j M(j,i) Phi_j
     orbital::set_occupations(Phi, nat_occ);
-    return nat_occ;
 }
 
 /** @brief Final output of the Lagrangian calculation: geometry, energies, natural occupations, bond dimension
  *
  * Returns the "properties" JSON record (the molecule record without the SCF energy and orbital energies, which are not
- * computed here, plus the Lagrangian energy and the natural occupations nat_occ from set_natural_orbitals).
+ * computed here, plus the Lagrangian energy and the natural occupations of the orbitals from set_natural_orbitals).
  */
-json print_lagrangian_results(const Molecule &mol, const CISolver &S, const DoubleVector &nat_occ) {
+json print_lagrangian_results(const Molecule &mol, const CISolver &S) {
     print_utils::headline(0, "Printing Lagrangian Results");
     mol.printGeometry();
 
@@ -1160,6 +1161,7 @@ json print_lagrangian_results(const Molecule &mol, const CISolver &S, const Doub
     print_utils::scalar(0, "Lagrangian total energy", E_tot, "(au)", 2 * pprec);
     mrcpp::print::separator(0, '=', 2);
 
+    const DoubleVector nat_occ = orbital::get_occupations(mol.getOrbitals()); // natural orbitals, see set_natural_orbitals
     const std::vector<double> occupations(nat_occ.data(), nat_occ.data() + nat_occ.size());
     if (not occupations.empty()) {
         const int w0 = mrcpp::Printer::getWidth() - 1;
@@ -1268,8 +1270,8 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     // the molecule gets the natural orbitals of the final orbitals, with natural occupations
     auto &Phi = mol.getOrbitals();
     Phi = solver.get_orbitals();
-    const DoubleVector nat_occ = set_natural_orbitals(*ci_solver, Phi, prec);
-    json_out["properties"] = print_lagrangian_results(mol, *ci_solver, nat_occ);
+    set_natural_orbitals(*ci_solver, Phi, prec);
+    json_out["properties"] = print_lagrangian_results(mol, *ci_solver);
     if (json_lag.contains("write_orbitals")) scf::write_orbitals(json_lag["write_orbitals"], mol);
 
     return json_out;
