@@ -124,7 +124,15 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
     print_utils::text(0, "Energy threshold   ", o_thrs_p.str());
     print_utils::text(0, "Orbital threshold  ", o_thrs_o.str());
     print_utils::text(0, "KAIN solver        ", o_kain.str());
-    print_utils::text(0, "Localization       ", this->localize ? "Start and first two cycles" : "Off");
+    std::stringstream o_rot; // cycles after which the orbitals are localized or rotated to natural orbitals
+    if (this->rotation == 0)
+        o_rot << "first two cycles";
+    else if (this->rotation == 1)
+        o_rot << "every cycle";
+    else
+        o_rot << "first two cycles and every " << this->rotation << " cycles";
+    print_utils::text(0, "Localization       ", this->localize ? "Start and " + o_rot.str() : "Off");
+    print_utils::text(0, "Natural orbitals   ", this->localize ? "Off" : "After " + o_rot.str());
     print_utils::text(0, "Precision          ", o_prec.str());
     mrcpp::print::separator(0, '-');
     print_utils::text(0, "CI solver          ", S.name());
@@ -217,8 +225,9 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         json_cycle["restarted"] = S.was_restarted();
         json_cycle["ci_solver"] = S.cycle_json();
         const bool updated = not converged and nIter < this->maxIter - 1;
-        // after the update of the first two cycles: localize, or (as SCF diagonalizes) rotate to the natural orbitals
-        const bool rotate_orbitals = updated and nIter < 2;
+        // after the update of the first two cycles and every rotation cycles (as SCF, which counts from 1): localize, or (as
+        // SCF diagonalizes) rotate to the natural orbitals
+        const bool rotate_orbitals = updated and (nIter < 2 or (this->rotation > 0 and (nIter + 1) % this->rotation == 0));
         json_cycle["orbital_rotation"] = rotate_orbitals ? json(this->localize ? "localization" : "natural") : json(nullptr);
         auto pprec = Printer::getPrecision();
         if (plevel < 1) printConvergenceRow(nIter);

@@ -342,6 +342,7 @@ def write_lag_solver(user_dict):
         "energy_thrs": lag_dict["energy_thrs"],
         "force_complex": lag_dict["force_complex"],
         "localize": lag_dict["localize"],
+        "rotation": lag_dict["rotation"],
         "kain": lag_dict["kain"],
         "prec": prec,
     }

@@ -72,6 +72,13 @@ moments matter. A calculation that does not converge (for instance when the
 residual stalls above ``orbital_thrs``) ends with ``success = false``, without
 properties and written orbitals, as in the SCF.
 
+After the orbital updates of the first two cycles, and every ``MCSCF { rotation }``
+cycles if that is positive (as ``SCF { rotation }``), the orbitals are rotated:
+localized (Foster-Boys) with ``MCSCF { localize = true }`` (which also localizes
+the guess), otherwise rotated to the natural orbitals of the current cycle, the
+analogue of the SCF's diagonalization. The KAIN history is cleared after each
+rotation.
+
 CI solver
 ---------
 

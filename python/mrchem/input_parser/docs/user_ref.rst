@@ -1024,11 +1024,20 @@ User input reference
   
     **Default** ``False``
   
-   :localize: Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles (never after the last cycle). 
+   :localize: Localize the orbitals (Foster-Boys) before the first cycle and after the orbital updates given by rotation. If false, the orbitals are instead rotated to the natural orbitals of the current cycle after these updates (never after the last cycle). 
   
     **Type** ``bool``
   
     **Default** ``False``
+  
+   :rotation: Number of cycles between each localization/natural orbital rotation, as SCF rotation: 0 means only after the first two cycles. 
+  
+    **Type** ``int``
+  
+    **Default** ``0``
+  
+    **Predicates**
+      - ``value >= 0``
   
    :kain: Length of the KAIN history of the orbital update (0: no KAIN). 
   
