@@ -95,7 +95,7 @@ void LagrangianSolver::set_complex_orbitals(CISolver &S) {
 
 /** @brief Print the parameter block of the calculation (print level 0) */
 void LagrangianSolver::printParameters(const CISolver &S) const {
-    std::stringstream o_iter, o_kain, o_thrs, o_thrs_o, o_prec;
+    std::stringstream o_iter, o_kain, o_thrs_p, o_thrs_o, o_prec;
     if (this->maxIter > 0)
         o_iter << this->maxIter;
     else
@@ -104,10 +104,10 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
         o_kain << this->history;
     else
         o_kain << "Off";
-    if (this->propThrs > 0)
-        o_thrs << std::setprecision(5) << std::scientific << this->propThrs;
+    if (this->propThrs < 0.0)
+        o_thrs_p << "Off";
     else
-        o_thrs << "Off";
+        o_thrs_p << std::setprecision(5) << std::scientific << this->propThrs;
     if (this->orbThrs < 0.0)
         o_thrs_o << "Off";
     else
@@ -121,7 +121,7 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
     print_utils::text(0, "Multiplicity       ", std::to_string(S.get_multiplicity()));
     print_utils::text(0, "Orbitals           ", this->real_orbitals ? "Real" : "Complex");
     print_utils::text(0, "Max iterations     ", o_iter.str());
-    print_utils::text(0, "Energy threshold   ", o_thrs.str());
+    print_utils::text(0, "Energy threshold   ", o_thrs_p.str());
     print_utils::text(0, "Orbital threshold  ", o_thrs_o.str());
     print_utils::text(0, "KAIN solver        ", o_kain.str());
     print_utils::text(0, "Localization       ", this->localize ? "Start and first two cycles" : "Off");
