@@ -1036,7 +1036,7 @@ User input reference
   
     **Default** ``False``
   
-   :path_orbitals: Path to where converged orbitals will be written in connection with the ``write_orbitals`` keyword. 
+   :path_orbitals: Path to where the natural orbitals will be written in connection with the ``write_orbitals`` keyword. 
   
     **Type** ``str``
   

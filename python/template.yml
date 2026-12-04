@@ -1042,7 +1042,7 @@ sections:
         predicates:
           - value[-1] != '/'
         docstring: |
-          Path to where converged orbitals will be written in connection with
+          Path to where the natural orbitals will be written in connection with
           the ``write_orbitals`` keyword.
   - name: CISolver
     docstring: |
