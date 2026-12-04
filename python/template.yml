@@ -967,18 +967,22 @@ sections:
           the ``write_orbitals`` keyword.
   - name: MCSCF
     docstring: |
-      Includes parameters related to the Lagrangian optimization.
+      Multiconfigurational SCF (MCSCF, Lagrangian orbital optimization) with a CI solver for the
+      active space, used with ``WaveFunction { method = mcscf }`` or ``dmrg``. All electrons are active.
     keywords:
       - name: run
         type: bool
         default: true
         docstring: |
-          Run the Lagrangian solver. ``false`` stops after the initial guess.
+          Run the MCSCF orbital optimization. ``false`` stops after the initial guess: ``write_orbitals``
+          then writes the guess orbitals (occupations 2/0), and the dipole and quadrupole moments are those
+          of the guess determinant.
       - name: n_orbitals
         type: int
         default: 0
         docstring: |
-          Total number of orbitals.
+          Number of active spatial orbitals (required). All electrons are active, so at least half the
+          number of electrons; at least 2 with the DMRG CI solver.
       - name: guess_prec
         type: float
         default: user['world_prec']
@@ -1001,12 +1005,14 @@ sections:
         predicates:
           - value >= 1
         docstring: |
-          Maximum number of orbitals' optimization iterations.
+          Maximum number of MCSCF cycles (CI solution and orbital update).
       - name: energy_thrs
         type: float
         default: user['world_prec']
         docstring: |
-          Convergence threshold for the energy in the Lagrangian optimization.
+          Convergence threshold for the change of the total energy between cycles (the only convergence
+          criterion). Dipole and quadrupole moments have an error of the order of the orbital residual,
+          roughly the square root of this threshold: use a tighter value for accurate properties.
       - name: force_complex
         type: bool
         default: false
@@ -1017,18 +1023,19 @@ sections:
         type: bool
         default: false
         docstring: |
-          Localize active orbitals before starting scf
+          Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles
+          (never after the last cycle).
       - name: kain
         type: int
         default: 0
         docstring: |
-          Length of kain history
+          Length of the KAIN history of the orbital update (0: no KAIN).
       - name: write_orbitals
         type: bool
         default: false
         docstring: |
-          Write final perturbed orbitals to disk, file name
-          ``<path_orbitals>/<X/Y>_<p/a/b>_rsp_<direction>_idx_<0..Np/Na/Nb>``.
+          Write the final natural orbitals with their natural occupations to disk, file name
+          ``<path_orbitals>/phi_p_scf_idx_<0..N-1>``. Can be used as ``mw`` initial guess.
       - name: path_orbitals
         type: str
         default: orbitals
@@ -1039,7 +1046,7 @@ sections:
           the ``write_orbitals`` keyword.
   - name: CISolver
     docstring: |
-      Define parameters for the CI solver used for the Lagrangian optimization (only Chemtensor allowed for now).
+      Parameters of the CI solver of the MCSCF active space (only the DMRG solver of ChemTensor for now).
     keywords:
       - name: method
         type: str
@@ -1057,7 +1064,7 @@ sections:
         type: int
         default: 6
         docstring: |
-          Number of sweeps in the DMRG calculation.
+          Maximum number of sweeps in each DMRG calculation.
       - name: max_lanczos_iter
         type: int
         default: 5
@@ -1067,7 +1074,7 @@ sections:
         type: float
         default: 1.0e-8
         docstring: |
-          Tolerance for the split step in the DMRG calculation.
+          Truncation tolerance of the singular values when a two-site tensor is split in the DMRG.
       - name: start_from_previous_mps
         type: bool
         default: true

@@ -44,3 +44,4 @@ in more detail in the sections below.
    program_json
    geometry_optimization.rst
    pseudopotentials.rst
+   mcscf.rst

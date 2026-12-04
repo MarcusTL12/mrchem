@@ -982,16 +982,16 @@ User input reference
   
     **Default** ``user['SCF']['localize']``
   
- :MCSCF: Includes parameters related to the Lagrangian optimization. 
+ :MCSCF: Multiconfigurational SCF (MCSCF, Lagrangian orbital optimization) with a CI solver for the active space, used with ``WaveFunction { method = mcscf }`` or ``dmrg``. All electrons are active. 
 
   :red:`Keywords`
-   :run: Run the Lagrangian solver. ``false`` stops after the initial guess. 
+   :run: Run the MCSCF orbital optimization. ``false`` stops after the initial guess: ``write_orbitals`` then writes the guess orbitals (occupations 2/0), and the dipole and quadrupole moments are those of the guess determinant. 
   
     **Type** ``bool``
   
     **Default** ``True``
   
-   :n_orbitals: Total number of orbitals. 
+   :n_orbitals: Number of active spatial orbitals (required). All electrons are active, so at least half the number of electrons; at least 2 with the DMRG CI solver. 
   
     **Type** ``int``
   
@@ -1003,7 +1003,7 @@ User input reference
   
     **Default** ``12.0``
   
-   :max_iter: Maximum number of orbitals' optimization iterations. 
+   :max_iter: Maximum number of MCSCF cycles (CI solution and orbital update). 
   
     **Type** ``int``
   
@@ -1018,19 +1018,19 @@ User input reference
   
     **Default** ``False``
   
-   :localize: Localize active orbitals before starting scf 
+   :localize: Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles (never after the last cycle). 
   
     **Type** ``bool``
   
     **Default** ``False``
   
-   :kain: Length of kain history 
+   :kain: Length of the KAIN history of the orbital update (0: no KAIN). 
   
     **Type** ``int``
   
     **Default** ``0``
   
-   :write_orbitals: Write final perturbed orbitals to disk, file name ``<path_orbitals>/<X/Y>_<p/a/b>_rsp_<direction>_idx_<0..Np/Na/Nb>``. 
+   :write_orbitals: Write the final natural orbitals with their natural occupations to disk, file name ``<path_orbitals>/phi_p_scf_idx_<0..N-1>``. Can be used as ``mw`` initial guess. 
   
     **Type** ``bool``
   
@@ -1045,7 +1045,7 @@ User input reference
     **Predicates**
       - ``value[-1] != '/'``
   
-   :energy_thrs: Convergence threshold for the energy in the Lagrangian optimization. 
+   :energy_thrs: Convergence threshold for the change of the total energy between cycles (the only convergence criterion). Dipole and quadrupole moments have an error of the order of the orbital residual, roughly the square root of this threshold: use a tighter value for accurate properties. 
   
     **Type** ``float``
   
@@ -1060,7 +1060,7 @@ User input reference
     **Predicates**
       - ``1.0e-10 < value < 1.0``
   
- :CISolver: Define parameters for the CI solver used for the Lagrangian optimization (only Chemtensor allowed for now). 
+ :CISolver: Parameters of the CI solver of the MCSCF active space (only the DMRG solver of ChemTensor for now). 
 
   :red:`Keywords`
    :method: CI solver for the active space. Currently only ``dmrg`` (ChemTensor) is available; ``chemtensor`` is an alias. 
@@ -1078,7 +1078,7 @@ User input reference
   
     **Default** ``500``
   
-   :max_sweeps: Number of sweeps in the DMRG calculation. 
+   :max_sweeps: Maximum number of sweeps in each DMRG calculation. 
   
     **Type** ``int``
   
@@ -1090,7 +1090,7 @@ User input reference
   
     **Default** ``5``
   
-   :split_tol: Tolerance for the split step in the DMRG calculation. 
+   :split_tol: Truncation tolerance of the singular values when a two-site tensor is split in the DMRG. 
   
     **Type** ``float``
   
