@@ -114,7 +114,7 @@ The input is rejected when an MCSCF method is combined with any of:
 | ``DFT { functionals }``                   | no exchange-correlation functional       |
 +-------------------------------------------+------------------------------------------+
 | ``WaveFunction { restricted = false }``,  | closed-shell singlet only                |
-| ``Molecule { multiplicity }`` other than 1|                                          |
+| ``Molecule { multiplicity }`` not 1      |                                          |
 +-------------------------------------------+------------------------------------------+
 | ``WaveFunction { relativity }``,          | not in the MCSCF Fock operator           |
 | ``WaveFunction { environment }``,         |                                          |
