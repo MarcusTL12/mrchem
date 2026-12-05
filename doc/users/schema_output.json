@@ -179,7 +179,6 @@
             "E_nuc": float,                  # Nuclear repulsion
             "E_tot": float                   # Sum of all contributions
           },
-          "orbital_rotation": string,        # Rotation after this cycle's update: "localization", "natural" or null
           "restarted": bool,                 # The CI problem changed (chemtensor: new site order only): KAIN cleared, the cycle cannot count as converged
           "ci_solver": {                     # Solver data of the cycle ({} if none); for chemtensor:
             "site_order": array[int],        # Order of the orbitals along the DMRG chain

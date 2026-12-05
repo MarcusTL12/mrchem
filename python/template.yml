@@ -1029,17 +1029,8 @@ sections:
         type: bool
         default: false
         docstring: |
-          Localize the orbitals (Foster-Boys) before the first cycle and after the orbital updates
-          given by rotation. If false, the orbitals are instead rotated to the natural orbitals of
-          the current cycle after these updates (never after the last cycle).
-      - name: rotation
-        type: int
-        default: 0
-        predicates:
-          - value >= 0
-        docstring: |
-          Number of cycles between each localization/natural orbital rotation, as SCF rotation:
-          0 means only after the first two cycles.
+          Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles
+          (never after the last cycle).
       - name: kain
         type: int
         default: 0

@@ -58,7 +58,6 @@ negative = [
     ("geometric_derivative", make(extra="Properties {\n  geometric_derivative = true\n}"), "geometric_derivative"),
     ("one_orbital", make(mcscf="n_orbitals = 1"), "n_orbitals = 1"),
     ("max_iter_0", make(mcscf="n_orbitals = 2\n  max_iter = 0"), "max_iter"),
-    ("rotation_negative", make(mcscf="n_orbitals = 2\n  rotation = -1"), "rotation"),
     ("j_old_external_solver", make(extra="ExternalSolver {\n  method = chemtensor\n}"), "ExternalSolver"),
     ("k_old_num_sweeps", make(extra="CISolver {\n  num_sweeps = 4\n}"), "num_sweeps"),
     ("l1_relativity", make(wf="relativity = zora"), "relativity"),
@@ -115,7 +114,6 @@ for name, text, ci_method in positive:
             and abs(mcscf["mcscf_solver"]["orbital_thrs"] - 1.0e-2) < 1.0e-15
             and mcscf["mcscf_solver"]["energy_thrs"] == -1.0
             and mcscf["mcscf_solver"]["max_iter"] == 100
-            and mcscf["mcscf_solver"]["rotation"] == 0
         )
     sys.stdout.write(f"positive {name}: {'ok' if ok else 'FAILED'}\n")
     if not ok:
@@ -133,12 +131,12 @@ if not ok:
     sys.stdout.write(f"{child.stdout}{child.stderr}\n")
     ierr += 137
 
-# non-default convergence and rotation settings are passed through
-child = dryrun("solver_nondefault", make(mcscf="n_orbitals = 2\n  rotation = 2\n  orbital_thrs = 1e-4\n  energy_thrs = 1e-6"))
+# non-default convergence settings are passed through
+child = dryrun("solver_nondefault", make(mcscf="n_orbitals = 2\n  orbital_thrs = 1e-4\n  energy_thrs = 1e-6"))
 ok = child.returncode == 0
 if ok:
     solver = json.loads((Path(options.work_dir) / "solver_nondefault.json").read_text())["input"]["mcscf_calculation"]["mcscf_solver"]
-    ok = solver["rotation"] == 2 and solver["orbital_thrs"] == 1e-4 and solver["energy_thrs"] == 1e-6
+    ok = solver["orbital_thrs"] == 1e-4 and solver["energy_thrs"] == 1e-6
 sys.stdout.write(f"positive solver_nondefault: {'ok' if ok else 'FAILED'}\n")
 if not ok:
     sys.stdout.write(f"{child.stdout}{child.stderr}\n")

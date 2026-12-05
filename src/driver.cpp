@@ -1271,7 +1271,6 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     auto energy_thrs = json_lag["mcscf_solver"]["energy_thrs"];
     auto force_complex = json_lag["mcscf_solver"]["force_complex"];
     auto localize = json_lag["mcscf_solver"]["localize"];
-    auto rotation = json_lag["mcscf_solver"]["rotation"];
     auto kain = json_lag["mcscf_solver"]["kain"];
 
     LagrangianSolver solver(prec);
@@ -1279,7 +1278,6 @@ json driver::lag::run(const json &json_lag, Molecule &mol) {
     solver.set_force_complex(force_complex);
     solver.setThreshold(orbital_thrs, energy_thrs);
     solver.setLocalize(localize);
-    solver.setRotation(rotation);
     solver.setHistory(kain);
 
     json_out["mcscf_solver"] = solver.optimize(mol, F, *ci_solver);
