@@ -69,6 +69,8 @@ public:
 
     /** @brief One- and two-body integrals of the orbitals. MPI: collective; an override must call this and stay collective */
     virtual void set_integrals(OrbitalVector &Phi);
+    /** @brief The orbitals were rotated: the next solve() starts from scratch, not from the previous solution. Any rank */
+    virtual void discard_state() {}
     /** @brief Run optimize() on the master; energies, restart flag and bcast_results() then on all workers.
      * MPI: collective over the workers */
     void solve();

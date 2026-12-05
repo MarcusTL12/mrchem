@@ -57,6 +57,7 @@ public:
     OrbitalVector get_orbitals() { return *this->orbitals; };
     void set_force_complex(bool force_complex) { this->force_complex = force_complex; }
     void setLocalize(bool localize) { this->localize = localize; }
+    void setRotation(int iter) { this->rotation = iter; }
 
     nlohmann::json optimize(Molecule &mol, FockBuilder &F, CISolver &S);
 
@@ -67,6 +68,7 @@ protected:
     bool force_complex{false}; ///< use complex orbitals even when real ones are possible
     bool real_orbitals{true};  ///< current mode: real or complex orbitals
     bool localize{false};      ///< Whether to localize orbitals before starting scf
+    int rotation{0};           ///< Cycles between localizations (0: after the first two cycles only), as SCF
     PoissonOperator_p P_p{};
     std::shared_ptr<OrbitalVector> orbitals{};
 

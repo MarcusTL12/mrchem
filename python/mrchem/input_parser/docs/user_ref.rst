@@ -1030,6 +1030,15 @@ User input reference
   
     **Default** ``False``
   
+   :rotation: Number of cycles between each localization (with localize), as SCF rotation: 0 means only after the first two cycles. With rotation > 0, the CI solver starts from scratch after each localization, also after the first two cycles. 
+  
+    **Type** ``int``
+  
+    **Default** ``0``
+  
+    **Predicates**
+      - ``value >= 0``
+  
    :kain: Length of the KAIN history of the orbital update (0: no KAIN). 
   
     **Type** ``int``

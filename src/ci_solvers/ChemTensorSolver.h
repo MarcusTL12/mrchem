@@ -52,6 +52,7 @@ public:
 
     /** @brief Integrals (collective); site order and dense tensors on the master only */
     void set_integrals(OrbitalVector &Phi) override;
+    void discard_state() override { this->cold_start = true; }
 
     const IntVector &get_site_order() const { return this->perm; }
     double get_site_order_cost() const { return this->perm_cost; }
@@ -95,6 +96,7 @@ private:
     float tol_split;
     bool energy_correction = true;
     bool start_from_previous_mps;
+    bool cold_start{false}; ///< next optimize() starts from a random MPS (set by discard_state())
     int mps_seed{};
 
     std::string site_order{"none"}; ///< order of the orbitals in the chain: none (input order) or fiedler

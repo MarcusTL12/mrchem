@@ -291,7 +291,7 @@ void ChemTensorSolver::optimize() {
     // initial state vector as MPS
     // if requested, start from the MPS of the previous iteration (if any, and of the same data type
     // as the Hamiltonian: not the case after switching from real to complex), otherwise from a random one
-    if (this->start_from_previous_mps && !this->perm_changed && this->psi && this->psi->a[0].dtype == hamiltonian.a[0].dtype) {
+    if (this->start_from_previous_mps && !this->perm_changed && !this->cold_start && this->psi && this->psi->a[0].dtype == hamiltonian.a[0].dtype) {
         // nothing to do: dmrg_twosite uses this->psi as initial state
     } else {
         // free the MPS of the previous iteration before building a new one
@@ -307,6 +307,7 @@ void ChemTensorSolver::optimize() {
         construct_random_mps(hamiltonian.a[0].dtype, hamiltonian.nsites, hamiltonian.d, hamiltonian.qsite, this->qnum_sector, this->max_vdim, &rng, this->psi);
         if (!mps_is_consistent(this->psi)) MSG_ABORT("internal MPS consistency check failed");
     }
+    this->cold_start = false;
 
     // run two-site DMRG
     // this->en_sweeps.assign(this->num_sweeps, 0.0);

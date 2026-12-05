@@ -1031,6 +1031,15 @@ sections:
         docstring: |
           Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles
           (never after the last cycle).
+      - name: rotation
+        type: int
+        default: 0
+        predicates:
+          - value >= 0
+        docstring: |
+          Number of cycles between each localization (with localize), as SCF rotation: 0 means only
+          after the first two cycles. With rotation > 0, the CI solver starts from scratch after each
+          localization, also after the first two cycles.
       - name: kain
         type: int
         default: 0

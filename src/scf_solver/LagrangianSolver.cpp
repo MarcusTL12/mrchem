@@ -124,7 +124,10 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
     print_utils::text(0, "Energy threshold   ", o_thrs_p.str());
     print_utils::text(0, "Orbital threshold  ", o_thrs_o.str());
     print_utils::text(0, "KAIN solver        ", o_kain.str());
-    print_utils::text(0, "Localization       ", this->localize ? "Start and first two cycles" : "Off");
+    std::stringstream o_loc;
+    o_loc << "Start and first two cycles";
+    if (this->rotation > 0) o_loc << ", every " << this->rotation << " cycles (CI cold start)";
+    print_utils::text(0, "Localization       ", this->localize ? o_loc.str() : "Off");
     print_utils::text(0, "Precision          ", o_prec.str());
     mrcpp::print::separator(0, '-');
     print_utils::text(0, "CI solver          ", S.name());
@@ -285,11 +288,15 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         json_out["cycles"].push_back(json_cycle);
         if (converged) break;
 
-        // not after the last cycle: the final 1-RDM must belong to the final orbitals
-        if (this->localize and nIter < 2 and nIter < this->maxIter - 1) {
+        // after the first two cycles and every rotation cycles (as SCF, which counts from 1); not after the last cycle: the
+        // final 1-RDM must belong to the final orbitals
+        const bool rotate = nIter < 2 or (this->rotation > 0 and (nIter + 1) % this->rotation == 0);
+        if (this->localize and rotate and nIter < this->maxIter - 1) {
             ComplexMatrix tmpfock(orbitals->size(), orbitals->size());
             orbital::localize(this->prec, *this->orbitals, tmpfock);
             if (kain) kain->clear();
+            // the previous CI solution belongs to the old orbitals: with rotation > 0 the CI solver starts from scratch
+            if (this->rotation > 0) S.discard_state();
         }
     }
 

@@ -217,6 +217,7 @@
       "energy_thrs": float,                  # Energy convergence threshold
       "force_complex": bool,                 # Use complex orbitals throughout
       "localize": bool,                      # Localize the active orbitals before each cycle
+      "rotation": int,                       # Cycles between localizations (0: after the first two cycles only)
       "kain": int,                           # Length of KAIN history
       "prec": float                          # Precision of the orbital update
     },
