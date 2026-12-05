@@ -251,13 +251,13 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
             errors = orbital_update(F, S, kain, t_1e, t_2e, t_terms);
             make_uniform_type(*this->orbitals);
 
-            // "Orbital update" block: after the Helmholtz block of orbital_update(), it holds the Loewdin step
+            // "Orbital update" block: after the Helmholtz block of orbital_update(), it holds the second Loewdin step
             mrcpp::print::header(2, "Orbital update");
             mrcpp::print::time(3, "Time 1e terms", t_1e);
             mrcpp::print::time(3, "Time 2e terms", t_2e);
             mrcpp::print::time(3, "Time updating orbitals", t_terms);
 
-            // reinforce orthonormalization immediately (Loewdin: Phi = S^(-1/2) Phi)
+            // second Loewdin step, after the (KAIN) update, as SCF: Phi = S^(-1/2) Phi
             ComplexMatrix S_m12 = orbital::calc_lowdin_matrix(*this->orbitals);
             if (this->real_orbitals) S_m12 = S_m12.real().cast<ComplexDouble>();
             mrcpp::rotate(*this->orbitals, S_m12, this->prec);
@@ -348,7 +348,7 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, CISolver &S, std::
     // old basis, phi_n = sum_p conj(U(p,n)) chi_p, so both are one rotate (rotate: Psi_i = sum_j M(j,i) Phi_j)
     ComplexMatrix S_m12 = orbital::calc_lowdin_matrix(new_orbitals);
     if (this->real_orbitals) S_m12 = S_m12.real().cast<ComplexDouble>();
-    mrcpp::rotate(new_orbitals, ComplexMatrix(S_m12 * basis_change->conjugate()));
+    mrcpp::rotate(new_orbitals, ComplexMatrix(S_m12 * basis_change->conjugate()), this->prec);
     OrbitalVector diff_orbitals = orbital::add(1.0, new_orbitals, -1.0, *this->orbitals);
 
     if (kain) { kain->accelerate(1e-10, *this->orbitals, diff_orbitals); }
