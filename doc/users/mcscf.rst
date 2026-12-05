@@ -60,24 +60,24 @@ least half the number of electrons, and at least 2 with the DMRG solver.
 ``MCSCF { run = false }`` stops after the initial guess.
 
 Convergence is checked as in the SCF: on the largest orbital residual (the norm
-of the orbital update of a cycle, ``MCSCF { orbital_thrs }``, default
-``10 * world_prec``) and on the change of the total energy between cycles
-(``MCSCF { energy_thrs }``, default off). A negative threshold switches its
-criterion off; the calculation converges when every active criterion is met,
-within ``MCSCF { max_iter }`` cycles (default 100). A cycle is one CI solution
-followed by an orbital update, and convergence is checked from the second cycle
-on, so a calculation needs ``max_iter`` of at least 2 to converge. The orbital residual enters the dipole
-and quadrupole moments to first order: use a tighter ``orbital_thrs`` when the
-moments matter. A calculation that does not converge (for instance when the
-residual stalls above ``orbital_thrs``) ends with ``success = false``, without
-properties and written orbitals, as in the SCF.
+of the orbital update of a cycle, ``MCSCF { orbital_thrs }``, default ``10 *
+world_prec``) and on the change of the total energy between cycles (``MCSCF {
+energy_thrs }``, default off). A negative threshold switches its criterion off;
+the calculation converges when every active criterion is met, within ``MCSCF {
+max_iter }`` cycles (default 100). A cycle is one CI solution followed by an
+orbital update, and convergence is checked from the second cycle on, so a
+calculation needs ``max_iter`` of at least 2 to converge. The orbital residual
+enters the dipole and quadrupole moments to first order: use a tighter
+``orbital_thrs`` when the moments matter. A calculation that does not converge
+(for instance when the residual stalls above ``orbital_thrs``) ends with
+``success = false``, without properties and written orbitals, as in the SCF.
 
-After the orbital updates of the first two cycles, and every ``MCSCF { rotation }``
-cycles if that is positive (as ``SCF { rotation }``), the orbitals are rotated:
-localized (Foster-Boys) with ``MCSCF { localize = true }`` (which also localizes
-the guess), otherwise rotated to the natural orbitals of the current cycle, the
-analogue of the SCF's diagonalization. The KAIN history is cleared after each
-rotation.
+After the orbital updates of the first two cycles, and every ``MCSCF { rotation
+}`` cycles if that is positive (as ``SCF { rotation }``), the orbitals are
+rotated: localized (Foster-Boys) with ``MCSCF { localize = true }`` (which also
+localizes the guess), otherwise rotated to the natural orbitals of the current
+cycle, the analogue of the SCF's diagonalization. The KAIN history is cleared
+after each rotation.
 
 CI solver
 ---------
@@ -107,8 +107,9 @@ Written orbitals and properties
 
 After the last cycle the orbitals are rotated to natural orbitals, with the
 natural occupations as orbital occupations. If the calculation converged,
-``MCSCF { write_orbitals = true }`` writes them to ``<path_orbitals>/phi_p_scf_idx_<i>``; they can be read as an
-``mw`` initial guess. The natural occupations are printed and written to
+``MCSCF { write_orbitals = true }`` writes them to
+``<path_orbitals>/phi_p_scf_idx_<i>``; they can be read as an ``mw`` initial
+guess. The natural occupations are printed and written to
 ``properties.natural_occupations`` of the output JSON.
 
 ``Properties { dipole_moment, quadrupole_moment }`` are computed from the natural
