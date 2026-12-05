@@ -1,0 +1,41 @@
+world_prec = 1.0e-3
+world_unit = bohr
+
+WaveFunction {
+  method = dmrg
+}
+
+Molecule {
+$coords
+Li 0.0 0.0 0.0
+H  0.0 0.0 3.015
+$end
+}
+
+MCSCF {
+  guess_prec = 1.0e-5
+  n_orbitals = 3
+  localize = false
+  kain = 0
+  # explicit threshold with a clear margin: the largest orbital residual falls by about 0.78 per cycle (4.75e-3, 3.69e-3
+  # in cycles 11/12); the default 1e-2 lies 2% below cycle 8, just before a grid refinement that shifts E by 1e-4
+  orbital_thrs = 4.2e-3
+}
+
+CISolver {
+  mps_seed = 12345
+  max_bond_dim = 1000
+  max_sweeps = 6
+  max_lanczos_iter = 25
+  split_tol = 1.0e-9
+}
+
+Properties {
+  dipole_moment = true
+  quadrupole_moment = true
+}
+
+MPI {
+  numerically_exact = true
+  use_omp_num_threads = true
+}
