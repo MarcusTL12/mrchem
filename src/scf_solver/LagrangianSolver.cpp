@@ -344,8 +344,11 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, CISolver &S, std::
 
     // apply Helmholtz kernel and update orbitals
     OrbitalVector new_orbitals = H(new_Phi);
-    // rotate back to the old basis: phi_n = sum_p conj(U(p,n)) chi_p (rotate multiplies from the right: Psi_i = sum_j M(j,i) Phi_j)
-    mrcpp::rotate(new_orbitals, ComplexMatrix(basis_change->conjugate()));
+    // as SCF: orthonormalize (Loewdin) before the difference and KAIN; Loewdin commutes with the unitary back rotation to the
+    // old basis, phi_n = sum_p conj(U(p,n)) chi_p, so both are one rotate (rotate: Psi_i = sum_j M(j,i) Phi_j)
+    ComplexMatrix S_m12 = orbital::calc_lowdin_matrix(new_orbitals);
+    if (this->real_orbitals) S_m12 = S_m12.real().cast<ComplexDouble>();
+    mrcpp::rotate(new_orbitals, ComplexMatrix(S_m12 * basis_change->conjugate()));
     OrbitalVector diff_orbitals = orbital::add(1.0, new_orbitals, -1.0, *this->orbitals);
 
     if (kain) { kain->accelerate(1e-10, *this->orbitals, diff_orbitals); }
