@@ -10,8 +10,9 @@ from tester import *  # isort:skip
 
 options = script_cli()
 
-# converged MCSCF (orbital_thrs with a clear margin, see lih.inp): properties of the natural orbitals; guess from a
-# GTO HF calculation (ORCA, as the DMRG regression suite input lih/orca/hf)
+# properties of the natural orbitals after a converged MCSCF; convergence is linear, so the reference moments are those
+# of the converging cycle (one cycle more or less moves them by about 1e-3), not of the fully converged orbitals.
+# Initial guess: GTO HF orbitals from ORCA (initial_guess/).
 filters = {
     ("output", "properties", "mcscf_energy", "E_tot"): rel_tolerance(1.0e-6),
     DIPOLE_MOMENT(1): abs_tolerance(1.0e-6),
