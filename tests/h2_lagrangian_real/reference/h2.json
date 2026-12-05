@@ -71,8 +71,7 @@
         "localize": true,
         "max_iter": 3,
         "orbital_thrs": -1.0,
-        "prec": 0.0001,
-        "rotation": 0
+        "prec": 0.0001
       },
       "n_orbitals": 4,
       "properties": {
@@ -185,16 +184,15 @@
               "site_order_cost": 0.0
             },
             "energy_terms": {
-              "E_el": -1.8636629256910304,
+              "E_el": -1.8636629256910313,
               "E_nuc": 0.7141392859422859,
-              "E_tot": -1.1495236397487445
+              "E_tot": -1.1495236397487454
             },
-            "energy_total": -1.1495236397487445,
-            "energy_update": -1.1495236397487445,
+            "energy_total": -1.1495236397487454,
+            "energy_update": -1.1495236397487454,
             "mo_residual": null,
-            "orbital_rotation": "localization",
             "restarted": false,
-            "wall_time": 16.396651317
+            "wall_time": 28.174365918
           },
           {
             "ci_solver": {
@@ -207,16 +205,15 @@
               "site_order_cost": 0.0
             },
             "energy_terms": {
-              "E_el": -1.8733586350246612,
+              "E_el": -1.873358635024666,
               "E_nuc": 0.7141392859422859,
-              "E_tot": -1.1592193490823752
+              "E_tot": -1.1592193490823801
             },
-            "energy_total": -1.1592193490823752,
-            "energy_update": -0.009695709333630731,
-            "mo_residual": 0.7868486352869363,
-            "orbital_rotation": "localization",
+            "energy_total": -1.1592193490823801,
+            "energy_update": -0.009695709333634728,
+            "mo_residual": 0.7868486352872046,
             "restarted": false,
-            "wall_time": 20.688572306
+            "wall_time": 35.87916026
           },
           {
             "ci_solver": {
@@ -229,21 +226,20 @@
               "site_order_cost": 0.0
             },
             "energy_terms": {
-              "E_el": -1.8741758719198616,
+              "E_el": -1.8741758719198647,
               "E_nuc": 0.7141392859422859,
-              "E_tot": -1.1600365859775756
+              "E_tot": -1.1600365859775787
             },
-            "energy_total": -1.1600365859775756,
-            "energy_update": -0.0008172368952004128,
-            "mo_residual": 0.22822214188098525,
-            "orbital_rotation": null,
+            "energy_total": -1.1600365859775787,
+            "energy_update": -0.0008172368951986364,
+            "mo_residual": 0.22822214188065568,
             "restarted": false,
-            "wall_time": 10.348540857
+            "wall_time": 19.425762268
           }
         ],
         "electrons": 2,
         "multiplicity": 1,
-        "wall_time": 48.401659835
+        "wall_time": 85.046544294
       },
       "success": false
     },
@@ -273,16 +269,16 @@
         }
       ],
       "mcscf_energy": {
-        "E_el": -1.8741758719198616,
+        "E_el": -1.8741758719198647,
         "E_nuc": 0.7141392859422859,
-        "E_tot": -1.1600365859775756
+        "E_tot": -1.1600365859775787
       },
       "multiplicity": 1,
       "natural_occupations": [
-        1.9697441129417457,
-        0.022978412851835404,
-        0.007032927405484003,
-        0.00024454680093577994
+        1.9697441129417679,
+        0.02297841285181473,
+        0.0070329274054838275,
+        0.0002445468009355055
       ]
     },
     "provenance": {
