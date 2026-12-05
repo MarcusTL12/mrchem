@@ -133,6 +133,17 @@ if not ok:
     sys.stdout.write(f"{child.stdout}{child.stderr}\n")
     ierr += 137
 
+# non-default convergence and rotation settings are passed through
+child = dryrun("solver_nondefault", make(mcscf="n_orbitals = 2\n  rotation = 2\n  orbital_thrs = 1e-4\n  energy_thrs = 1e-6"))
+ok = child.returncode == 0
+if ok:
+    solver = json.loads((Path(options.work_dir) / "solver_nondefault.json").read_text())["input"]["mcscf_calculation"]["mcscf_solver"]
+    ok = solver["rotation"] == 2 and solver["orbital_thrs"] == 1e-4 and solver["energy_thrs"] == 1e-6
+sys.stdout.write(f"positive solver_nondefault: {'ok' if ok else 'FAILED'}\n")
+if not ok:
+    sys.stdout.write(f"{child.stdout}{child.stderr}\n")
+    ierr += 137
+
 # SCF input is unchanged by the MCSCF routing
 child = dryrun("scf_hf", make(method="hf", mcscf=""))
 ok = child.returncode == 0
