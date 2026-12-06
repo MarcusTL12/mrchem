@@ -195,6 +195,7 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         if (this->real_orbitals and not S.is_real()) {
             set_complex_orbitals(S);
             complex_cycle = nIter;
+            if (kain) kain->clear(); // the history holds real orbitals and updates
             println(1, " The integrals are complex: switched to complex orbitals in cycle " << nIter);
         }
         t_int.stop();
@@ -359,7 +360,7 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, CISolver &S, std::
     mrcpp::rotate(new_orbitals, ComplexMatrix(S_m12 * basis_change->conjugate()), this->prec);
     OrbitalVector diff_orbitals = orbital::add(1.0, new_orbitals, -1.0, *this->orbitals);
 
-    if (kain) { kain->accelerate(1e-10, *this->orbitals, diff_orbitals); }
+    if (kain) { kain->accelerate(this->prec, *this->orbitals, diff_orbitals); } // as SCF: at the orbital precision
 
     new_orbitals = orbital::add(1.0, *this->orbitals, 1.0, diff_orbitals);
 
