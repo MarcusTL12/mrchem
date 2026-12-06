@@ -1024,7 +1024,7 @@ User input reference
   
     **Default** ``False``
   
-   :localize: Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles (never after the last cycle). 
+   :localize: Localize the orbitals (Foster-Boys) before the first cycle, after the first two cycles and every rotation cycles (never after the last cycle). 
   
     **Type** ``bool``
   

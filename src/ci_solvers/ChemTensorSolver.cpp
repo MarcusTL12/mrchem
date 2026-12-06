@@ -293,7 +293,9 @@ void ChemTensorSolver::optimize() {
     // as the Hamiltonian: not the case after switching from real to complex), otherwise from a random one
     if (this->start_from_previous_mps && !this->perm_changed && !this->cold_start && this->psi && this->psi->a[0].dtype == hamiltonian.a[0].dtype) {
         // nothing to do: dmrg_twosite uses this->psi as initial state
+        println(2, "DMRG start: MPS of the previous cycle");
     } else {
+        println(2, "DMRG start: random MPS");
         // free the MPS of the previous iteration before building a new one
         if (this->psi) {
             delete_mps(this->psi);

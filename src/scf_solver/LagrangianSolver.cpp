@@ -126,7 +126,8 @@ void LagrangianSolver::printParameters(const CISolver &S) const {
     print_utils::text(0, "KAIN solver        ", o_kain.str());
     std::stringstream o_loc;
     o_loc << "Start and first two cycles";
-    if (this->rotation > 0) o_loc << ", every " << this->rotation << " cycles (CI cold start)";
+    if (this->rotation == 1) o_loc << ", every cycle (CI cold start)";
+    if (this->rotation > 1) o_loc << ", every " << this->rotation << " cycles (CI cold start)";
     print_utils::text(0, "Localization       ", this->localize ? o_loc.str() : "Off");
     print_utils::text(0, "Precision          ", o_prec.str());
     mrcpp::print::separator(0, '-');

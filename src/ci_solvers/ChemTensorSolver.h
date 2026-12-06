@@ -96,7 +96,7 @@ private:
     float tol_split;
     bool energy_correction = true;
     bool start_from_previous_mps;
-    bool cold_start{false}; ///< next optimize() starts from a random MPS (set by discard_state())
+    bool cold_start{false}; ///< next optimize() starts from a random MPS (set by discard_state(); read on the master only)
     int mps_seed{};
 
     std::string site_order{"none"}; ///< order of the orbitals in the chain: none (input order) or fiedler

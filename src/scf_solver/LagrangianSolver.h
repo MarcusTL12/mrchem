@@ -67,7 +67,7 @@ protected:
     double threshold{};
     bool force_complex{false}; ///< use complex orbitals even when real ones are possible
     bool real_orbitals{true};  ///< current mode: real or complex orbitals
-    bool localize{false};      ///< Whether to localize orbitals before starting scf
+    bool localize{false};      ///< Localize the orbitals at the start and at the rotation cycles
     int rotation{0};           ///< Cycles between localizations (0: after the first two cycles only), as SCF
     PoissonOperator_p P_p{};
     std::shared_ptr<OrbitalVector> orbitals{};

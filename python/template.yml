@@ -1029,8 +1029,8 @@ sections:
         type: bool
         default: false
         docstring: |
-          Localize the orbitals (Foster-Boys) before the first cycle and after the first two cycles
-          (never after the last cycle).
+          Localize the orbitals (Foster-Boys) before the first cycle, after the first two cycles and
+          every rotation cycles (never after the last cycle).
       - name: rotation
         type: int
         default: 0
