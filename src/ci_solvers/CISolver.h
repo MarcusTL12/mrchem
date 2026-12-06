@@ -71,6 +71,8 @@ public:
     virtual void set_integrals(OrbitalVector &Phi);
     /** @brief The orbitals were rotated: the next solve() starts from scratch, not from the previous solution. Any rank */
     virtual void discard_state() {}
+    /** @brief EXPERIMENT (conv study): the orbitals were localized (MCSCF_EXP_PAIRED) */
+    virtual void note_localization() {}
     /** @brief Run optimize() on the master; energies, restart flag and bcast_results() then on all workers.
      * MPI: collective over the workers */
     void solve();

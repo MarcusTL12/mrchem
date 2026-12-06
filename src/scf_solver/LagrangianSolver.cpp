@@ -40,6 +40,8 @@
 #include "qmoperators/two_electron/two_electron_utils.h"
 #include "utils/mpi_bcast.h"
 #include "utils/print_utils.h"
+#include <cstdlib>
+#include <iomanip>
 #include <iostream>
 #include <utils/Printer.h>
 
@@ -164,9 +166,12 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
     printParameters(S);
     DoubleVector errors = DoubleVector::Ones(orbitals->size());
 
+    // EXPERIMENT (conv study): switches and per-cycle residuals at print level 0
+    println(0, "CONVEXP switches WARM=" << (std::getenv("MCSCF_EXP_WARM") != nullptr) << " PAIRED=" << (std::getenv("MCSCF_EXP_PAIRED") != nullptr));
     if (this->localize) {
         ComplexMatrix tmpfock(orbitals->size(), orbitals->size());
-        orbital::localize(this->prec, *this->orbitals, tmpfock);
+        ComplexMatrix U = orbital::localize(this->prec, *this->orbitals, tmpfock);
+        println(0, std::setprecision(6) << "CONVEXP localization before 0 |U-I|_F " << (U - ComplexMatrix::Identity(U.rows(), U.cols())).norm());
     }
 
     std::shared_ptr<KAIN> kain;
@@ -255,6 +260,9 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
             Timer t_1e(false), t_2e(false), t_terms(false);
             errors = orbital_update(F, S, kain, t_1e, t_2e, t_terms);
             make_uniform_type(*this->orbitals);
+            println(0,
+                    std::setprecision(6) << std::scientific << "CONVEXP cycle " << nIter << " res_max " << errors.maxCoeff() << " res_2 " << errors.norm() << " yard_max " << this->exp_yard.maxCoeff()
+                                         << " yard_2 " << this->exp_yard.norm() << std::defaultfloat);
 
             // "Orbital update" block: after the Helmholtz block of orbital_update(), it holds the second Loewdin step
             mrcpp::print::header(2, "Orbital update");
@@ -295,7 +303,9 @@ json LagrangianSolver::optimize(Molecule &mol, FockBuilder &F, CISolver &S) {
         const bool rotate = nIter < 2 or (this->rotation > 0 and (nIter + 1) % this->rotation == 0);
         if (this->localize and rotate and nIter < this->maxIter - 1) {
             ComplexMatrix tmpfock(orbitals->size(), orbitals->size());
-            orbital::localize(this->prec, *this->orbitals, tmpfock);
+            ComplexMatrix U = orbital::localize(this->prec, *this->orbitals, tmpfock);
+            println(0, std::setprecision(6) << "CONVEXP localization after " << nIter << " |U-I|_F " << (U - ComplexMatrix::Identity(U.rows(), U.cols())).norm());
+            S.note_localization();
             if (kain) kain->clear();
             // the previous CI solution belongs to the old orbitals: with rotation > 0 the CI solver starts from scratch
             if (this->rotation > 0) S.discard_state();
@@ -359,6 +369,7 @@ DoubleVector LagrangianSolver::orbital_update(FockBuilder &F, CISolver &S, std::
     if (this->real_orbitals) S_m12 = S_m12.real().cast<ComplexDouble>();
     mrcpp::rotate(new_orbitals, ComplexMatrix(S_m12 * basis_change->conjugate()), this->prec);
     OrbitalVector diff_orbitals = orbital::add(1.0, new_orbitals, -1.0, *this->orbitals);
+    this->exp_yard = orbital::get_norms(diff_orbitals); // EXPERIMENT: pre-KAIN update norms
 
     if (kain) { kain->accelerate(this->prec, *this->orbitals, diff_orbitals); } // as SCF: at the orbital precision
 

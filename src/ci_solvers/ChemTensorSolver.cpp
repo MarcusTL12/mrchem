@@ -37,6 +37,7 @@ extern "C" {
 }
 
 #include <cmath>
+#include <cstdlib>
 #include <iomanip>
 #include <limits>
 #include <random>
@@ -288,10 +289,48 @@ void ChemTensorSolver::optimize() {
     mpo_from_assembly(this->assembly, &hamiltonian);
     if (!mpo_is_consistent(&hamiltonian)) MSG_ABORT("internal consistency check for Molecular Hamiltonian MPO failed");
 
+    // run two-site DMRG (options)
+    dmrg_twosite_options options;
+    dmrg_twosite_default_options(&options);
+    options.max_num_sweeps = this->num_sweeps;
+    options.maxiter_lanczos = this->maxiter_lanczos;
+    options.tol_split = this->tol_split;
+    options.max_vdim = this->max_vdim;
+
+    // EXPERIMENT (conv study): MCSCF_EXP_WARM ignores cold_start; MCSCF_EXP_PAIRED solves the other start (warm/cold) on a
+    // scratch MPS after a localization and prints both; the main path is unchanged
+    static const bool exp_warm = std::getenv("MCSCF_EXP_WARM") != nullptr;
+    static const bool exp_paired = std::getenv("MCSCF_EXP_PAIRED") != nullptr;
+    const bool can_warm = this->start_from_previous_mps && !this->perm_changed && this->psi && this->psi->a[0].dtype == hamiltonian.a[0].dtype;
+    const bool warm = can_warm && (!this->cold_start || exp_warm);
+    const bool paired = exp_paired && this->localized && can_warm;
+    this->localized = false;
+    double e_other = 0.0;
+    int sw_other = 0;
+    bool lim_other = false;
+    if (paired) {
+        mps scratch{};
+        if (warm) {
+            rng_state rng;
+            seed_rng_state(this->mps_seed, &rng);
+            construct_random_mps(hamiltonian.a[0].dtype, hamiltonian.nsites, hamiltonian.d, hamiltonian.qsite, this->qnum_sector, this->max_vdim, &rng, &scratch);
+        } else {
+            copy_mps(this->psi, &scratch);
+        }
+        dmrg_twosite_info inf{};
+        if (dmrg_twosite(&hamiltonian, &options, &scratch, &inf) < 0) MSG_ABORT("'dmrg_twosite' failed internally (paired)");
+        sw_other = inf.num_sweeps;
+        e_other = inf.en_sweeps[sw_other - 1];
+        const double ep = sw_other > 1 ? inf.en_sweeps[sw_other - 2] : 0.0;
+        lim_other = sw_other >= options.max_num_sweeps and not(sw_other > 1 and std::abs(e_other - ep) / std::max(std::abs(e_other), 1.0) < options.delta_en_tol);
+        delete_dmrg_twosite_info(&inf);
+        delete_mps(&scratch);
+    }
+
     // initial state vector as MPS
     // if requested, start from the MPS of the previous iteration (if any, and of the same data type
     // as the Hamiltonian: not the case after switching from real to complex), otherwise from a random one
-    if (this->start_from_previous_mps && !this->perm_changed && !this->cold_start && this->psi && this->psi->a[0].dtype == hamiltonian.a[0].dtype) {
+    if (warm) {
         // nothing to do: dmrg_twosite uses this->psi as initial state
         println(2, "DMRG start: MPS of the previous cycle");
     } else {
@@ -311,15 +350,6 @@ void ChemTensorSolver::optimize() {
     }
     this->cold_start = false;
 
-    // run two-site DMRG
-    // this->en_sweeps.assign(this->num_sweeps, 0.0);
-    // std::vector<double> entropy(hamiltonian.nsites - 1);
-    dmrg_twosite_options options;
-    dmrg_twosite_default_options(&options);
-    options.max_num_sweeps = this->num_sweeps;
-    options.maxiter_lanczos = this->maxiter_lanczos;
-    options.tol_split = this->tol_split;
-    options.max_vdim = this->max_vdim;
     dmrg_twosite_info info{};
     if (dmrg_twosite(&hamiltonian, &options, this->psi, &info) < 0) MSG_ABORT("'dmrg_twosite' failed internally");
 
@@ -330,6 +360,15 @@ void ChemTensorSolver::optimize() {
     const double e_prev = n_sweeps > 1 ? info.en_sweeps[n_sweeps - 2] : 0.0;
     const bool sweep_converged = n_sweeps > 1 and std::abs(e_last - e_prev) / std::max(std::abs(e_last), 1.0) < options.delta_en_tol;
     if (n_sweeps >= options.max_num_sweeps and not sweep_converged) println(0, " Warning: DMRG reached the sweep limit (" << n_sweeps << " sweeps); it may not be converged");
+    if (paired) {
+        const bool lim = n_sweeps >= options.max_num_sweeps and not sweep_converged;
+        const double e_w = warm ? e_last : e_other, e_c = warm ? e_other : e_last;
+        const int s_w = warm ? n_sweeps : sw_other, s_c = warm ? sw_other : n_sweeps;
+        const bool l_w = warm ? lim : lim_other, l_c = warm ? lim_other : lim;
+        println(0,
+                std::setprecision(12) << "CONVEXP paired main=" << (warm ? "warm" : "cold") << " E_warm " << e_w << " sweeps " << s_w << " limit " << l_w << " E_cold " << e_c << " sweeps " << s_c
+                                      << " limit " << l_c << " dE(warm-cold) " << std::setprecision(3) << e_w - e_c);
+    }
 
     this->energy = e_last + (this->energy_correction ? this->E_nn : 0.0);
     delete_dmrg_twosite_info(&info);

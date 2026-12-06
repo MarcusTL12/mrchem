@@ -53,6 +53,7 @@ public:
     /** @brief Integrals (collective); site order and dense tensors on the master only */
     void set_integrals(OrbitalVector &Phi) override;
     void discard_state() override { this->cold_start = true; }
+    void note_localization() override { this->localized = true; }
 
     const IntVector &get_site_order() const { return this->perm; }
     double get_site_order_cost() const { return this->perm_cost; }
@@ -98,6 +99,7 @@ private:
     bool start_from_previous_mps;
     bool cold_start{false}; ///< next optimize() starts from a random MPS (set by discard_state(); read on the master only)
     int mps_seed{};
+    bool localized{false}; ///< EXPERIMENT: orbitals localized since the last optimize()
 
     std::string site_order{"none"}; ///< order of the orbitals in the chain: none (input order) or fiedler
     bool reorder_every_iter{false}; ///< try to reorder at every cycle (otherwise only at the first one)
