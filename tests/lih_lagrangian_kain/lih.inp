@@ -1,0 +1,34 @@
+world_prec = 1.0e-3
+world_unit = bohr
+
+WaveFunction {
+  method = dmrg
+}
+
+Molecule {
+$coords
+Li 0.0 0.0 0.0
+H  0.0 0.0 3.015
+$end
+}
+
+MCSCF {
+  guess_prec = 1.0e-5
+  n_orbitals = 3
+  localize = false
+  kain = 5
+  max_iter = 20
+}
+
+CISolver {
+  mps_seed = 12345
+  max_bond_dim = 1000
+  max_sweeps = 6
+  max_lanczos_iter = 25
+  split_tol = 1.0e-9
+}
+
+MPI {
+  numerically_exact = true
+  use_omp_num_threads = true
+}

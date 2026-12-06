@@ -1042,9 +1042,9 @@ sections:
           localization, also after the first two cycles.
       - name: kain
         type: int
-        default: 0
+        default: 5
         docstring: |
-          Length of the KAIN history of the orbital update (0: no KAIN).
+          Length of the KAIN history of the orbital update (0: no KAIN), as SCF kain.
       - name: write_orbitals
         type: bool
         default: false

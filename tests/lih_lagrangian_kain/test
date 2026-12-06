@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from tester import *  # isort:skip
+
+options = script_cli()
+
+# KAIN-accelerated orbital update (kain = 5), default convergence (the largest residual drops from 2.2e-2 to 2.6e-3 at
+# the converging cycle); with MPI 2 workers + 1 bank. Initial guess: GTO HF orbitals from ORCA (initial_guess/).
+filters = {
+    ("output", "properties", "mcscf_energy", "E_tot"): rel_tolerance(1.0e-6),
+}
+
+ierr = run(options, input_file="lih", filters=filters)
+
+# properties are only computed after a converged optimization
+computed = Path(options.work_dir) / "lih.json"
+out = json.loads(computed.read_text())["output"] if computed.exists() else {}
+if not (out.get("success") and out["mcscf_calculation"]["mcscf_solver"]["converged"]):
+    sys.stdout.write("LiH MCSCF did not converge\n")
+    ierr += 137
+
+sys.exit(ierr)

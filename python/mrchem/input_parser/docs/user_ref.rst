@@ -1039,11 +1039,11 @@ User input reference
     **Predicates**
       - ``value >= 0``
   
-   :kain: Length of the KAIN history of the orbital update (0: no KAIN). 
+   :kain: Length of the KAIN history of the orbital update (0: no KAIN), as SCF kain. 
   
     **Type** ``int``
   
-    **Default** ``0``
+    **Default** ``5``
   
    :write_orbitals: Write the final natural orbitals with their natural occupations to disk, file name ``<path_orbitals>/phi_p_scf_idx_<0..N-1>``. Can be used as ``mw`` initial guess. 
   

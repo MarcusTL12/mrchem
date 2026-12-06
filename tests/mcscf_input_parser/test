@@ -116,6 +116,7 @@ for name, text, ci_method in positive:
             and mcscf["mcscf_solver"]["energy_thrs"] == -1.0
             and mcscf["mcscf_solver"]["max_iter"] == 100
             and mcscf["mcscf_solver"]["rotation"] == 0
+            and mcscf["mcscf_solver"]["kain"] == 5
         )
     sys.stdout.write(f"positive {name}: {'ok' if ok else 'FAILED'}\n")
     if not ok:

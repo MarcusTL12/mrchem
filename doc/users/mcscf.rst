@@ -72,6 +72,13 @@ enters the dipole and quadrupole moments to first order: use a tighter
 (for instance when the residual stalls above ``orbital_thrs``) ends with
 ``success = false``, without properties and written orbitals, as in the SCF.
 
+The orbital update is accelerated with KAIN (``MCSCF { kain }``, default 5 as in
+the SCF; 0 switches it off). The orbital residual cannot drop below a floor set
+by the precision (roughly ``world_prec``); past that floor KAIN updates are
+erratic and can throw the orbitals far off. Keep ``orbital_thrs`` above the
+floor (the default ``10 * world_prec`` is), and tighten ``world_prec`` rather
+than ``orbital_thrs`` when a more accurate solution is needed.
+
 With ``MCSCF { localize = true }`` the orbitals are localized (Foster-Boys) before
 the first cycle, after the orbital updates of the first two cycles, and every
 ``MCSCF { rotation }`` cycles if that is positive (as ``SCF { rotation }``). With

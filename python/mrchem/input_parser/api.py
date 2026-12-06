@@ -682,7 +682,7 @@ def stencil() -> JSONDict:
                                             'name': 'rotation',
                                             'predicates': ['value >= 0'],
                                             'type': 'int'},
-                                        {   'default': 0,
+                                        {   'default': 5,
                                             'name': 'kain',
                                             'type': 'int'},
                                         {   'default': False,
