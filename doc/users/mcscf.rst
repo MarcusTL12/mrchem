@@ -67,17 +67,18 @@ the calculation converges when every active criterion is met, within ``MCSCF {
 max_iter }`` cycles (default 100). A cycle is one CI solution followed by an
 orbital update, and convergence is checked from the second cycle on, so a
 calculation needs ``max_iter`` of at least 2 to converge. The orbital residual
-enters the dipole and quadrupole moments to first order: use a tighter
-``orbital_thrs`` when the moments matter. A calculation that does not converge
+enters the dipole and quadrupole moments to first order (see below for how to
+get a more accurate solution). A calculation that does not converge
 (for instance when the residual stalls above ``orbital_thrs``) ends with
 ``success = false``, without properties and written orbitals, as in the SCF.
 
 The orbital update is accelerated with KAIN (``MCSCF { kain }``, default 5 as in
 the SCF; 0 switches it off). The orbital residual cannot drop below a floor set
-by the precision (roughly ``world_prec``); past that floor KAIN updates are
-erratic and can throw the orbitals far off. Keep ``orbital_thrs`` above the
-floor (the default ``10 * world_prec`` is), and tighten ``world_prec`` rather
-than ``orbital_thrs`` when a more accurate solution is needed.
+by the precision, about 1 to 5 times ``world_prec``; past that floor KAIN updates
+are erratic and can throw the orbitals far off. The default ``orbital_thrs``
+lies only a little above the floor. When a more accurate solution is needed (for
+instance for the moments), tighten ``world_prec`` together with ``orbital_thrs``
+rather than ``orbital_thrs`` alone.
 
 With ``MCSCF { localize = true }`` the orbitals are localized (Foster-Boys) before
 the first cycle, after the orbital updates of the first two cycles, and every

@@ -10,10 +10,11 @@ from tester import *  # isort:skip
 
 options = script_cli()
 
-# KAIN-accelerated orbital update (kain = 5), default convergence (the largest residual drops from 2.2e-2 to 2.6e-3 at
-# the converging cycle); with MPI 2 workers + 1 bank. Initial guess: GTO HF orbitals from ORCA (initial_guess/).
+# KAIN-accelerated orbital update (kain = 5), default convergence (the largest orbital residual drops from 2.2e-2 to
+# 2.6e-3 at the converging cycle); with MPI 2 workers + 1 bank. The tight energy tolerance detects a run without KAIN
+# (1e-5 off); runs agree to 1e-13. Initial guess: GTO HF orbitals from ORCA (initial_guess/).
 filters = {
-    ("output", "properties", "mcscf_energy", "E_tot"): rel_tolerance(1.0e-6),
+    ("output", "properties", "mcscf_energy", "E_tot"): rel_tolerance(1.0e-8),
 }
 
 ierr = run(options, input_file="lih", filters=filters)
