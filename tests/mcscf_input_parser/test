@@ -145,6 +145,22 @@ if not ok:
     sys.stdout.write(f"{child.stdout}{child.stderr}\n")
     ierr += 137
 
+# site_order auto: Fiedler with localize, input order without; an explicit value wins
+for name, mcscf, ci, expected in [
+    ("site_order_default", "n_orbitals = 2", "", "none"),
+    ("site_order_localize", "n_orbitals = 2\n  localize = true", "", "fiedler"),
+    ("site_order_explicit", "n_orbitals = 2\n  localize = true", "CISolver {\n  site_order = none\n}", "none"),
+]:
+    child = dryrun(name, make(mcscf=mcscf, extra=ci))
+    ok = child.returncode == 0
+    if ok:
+        prog = json.loads((Path(options.work_dir) / f"{name}.json").read_text())["input"]
+        ok = prog["mcscf_calculation"]["ci_solver"]["site_order"] == expected
+    sys.stdout.write(f"positive {name}: {'ok' if ok else 'FAILED'}\n")
+    if not ok:
+        sys.stdout.write(f"{child.stdout}{child.stderr}\n")
+        ierr += 137
+
 # SCF input is unchanged by the MCSCF routing
 child = dryrun("scf_hf", make(method="hf", mcscf=""))
 ok = child.returncode == 0

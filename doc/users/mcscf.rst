@@ -93,7 +93,8 @@ The ``CISolver`` section sets the DMRG parameters: the maximum bond dimension
 ``max_bond_dim``, the number of sweeps ``max_sweeps``, the Lanczos iterations
 ``max_lanczos_iter``, the truncation tolerance ``split_tol``, the seed of the
 random start MPS ``mps_seed``, and the order of the orbitals in the DMRG chain
-(``site_order = fiedler``). See :doc:`user_ref`.
+``site_order`` (by default the Fiedler order with ``localize = true`` and the input order otherwise). See
+:doc:`user_ref`.
 
 Initial guess
 -------------

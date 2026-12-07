@@ -25,7 +25,7 @@ before the Löwdin step and the localization. The print level adds details:
 
 From print level 1 every cycle is a ``#``-framed section made of flat blocks (``=`` header and footer, never nested),
 each printed only at the level of its content: ``One-electron integrals`` (level 2), ``Computing two electron
-integrals`` (level 3), ``Site order (Fiedler)`` (ChemTensor with ``site_order = fiedler``), ``CI solver: <name>``,
+integrals`` (level 3), ``Site order (Fiedler)`` (ChemTensor with the Fiedler order, by default with ``localize = true``), ``CI solver: <name>``,
 ``Lagrangian energy``, the orbital table, ``Orbital update: two-electron`` (level 3), ``Applying Helmholtz
 operators``, ``Orbital update`` (level 2), ``Cycle timings`` and ``Memory usage``. The ``CI solver`` block holds the
 solver's own output unchanged (for ChemTensor its log lines, printed by the C library), then after a ``-`` line the

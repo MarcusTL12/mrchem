@@ -351,6 +351,10 @@ def write_lag_solver(user_dict):
 
 def write_ci_solver(user_dict):
     ci_dict = user_dict["CISolver"]
+    site_order = ci_dict["site_order"].lower()
+    if site_order == "auto":
+        # localized orbitals in input order make the DMRG slow
+        site_order = "fiedler" if user_dict["MCSCF"]["localize"] else "none"
     solver_dict = {
         "method": ci_dict["method"].lower(),
         "max_bond_dim": ci_dict["max_bond_dim"],
@@ -359,7 +363,7 @@ def write_ci_solver(user_dict):
         "split_tol": ci_dict["split_tol"],
         "start_from_previous_mps": ci_dict["start_from_previous_mps"],
         "mps_seed": ci_dict["mps_seed"],
-        "site_order": ci_dict["site_order"].lower(),
+        "site_order": site_order,
         "reorder_every_iter": ci_dict["reorder_every_iter"],
         "reorder_thrs": ci_dict["reorder_thrs"],
         "dmrg_threads": ci_dict["dmrg_threads"],

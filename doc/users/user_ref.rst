@@ -1123,14 +1123,14 @@ User input reference
   
     **Default** ``-1``
   
-   :site_order: Order of the orbitals in the DMRG chain. 'none' keeps the order of the input orbitals. 'fiedler' puts strongly coupled orbitals next to each other (Fiedler vector of the exchange matrix), which lowers the energy at a given max_bond_dim. The bond dimensions are printed in chain order. 
+   :site_order: Order of the orbitals in the DMRG chain. 'none' keeps the order of the input orbitals. 'fiedler' puts strongly coupled orbitals next to each other (Fiedler vector of the exchange matrix), which lowers the energy at a given max_bond_dim. 'auto' is 'fiedler' with ``MCSCF.localize`` and 'none' without (also for an already localized initial guess). The bond dimensions are printed in chain order. 
   
     **Type** ``str``
   
-    **Default** ``none``
+    **Default** ``auto``
   
     **Predicates**
-      - ``value.lower() in ['none', 'fiedler']``
+      - ``value.lower() in ['auto', 'none', 'fiedler']``
   
    :reorder_every_iter: Whether to also reconsider the order at every orbital iteration (otherwise only before the first one). After a change of order the DMRG restarts from a random MPS. 
   
