@@ -155,10 +155,11 @@ for name, mcscf, ci, expected in [
     ok = child.returncode == 0
     if ok:
         prog = json.loads((Path(options.work_dir) / f"{name}.json").read_text())["input"]
-        ok = prog["mcscf_calculation"]["ci_solver"]["site_order"] == expected
+        got = prog["mcscf_calculation"]["ci_solver"]["site_order"]
+        ok = got == expected
     sys.stdout.write(f"positive {name}: {'ok' if ok else 'FAILED'}\n")
     if not ok:
-        sys.stdout.write(f"{child.stdout}{child.stderr}\n")
+        sys.stdout.write(f"{'site_order ' + got + ', expected ' + expected if child.returncode == 0 else ''}\n{child.stdout}{child.stderr}\n")
         ierr += 137
 
 # SCF input is unchanged by the MCSCF routing

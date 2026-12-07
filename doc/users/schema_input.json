@@ -200,7 +200,7 @@
       "split_tol": float,                    # Tolerance of the split step
       "start_from_previous_mps": bool,       # Start from the MPS of the previous cycle
       "mps_seed": int,                       # Seed of the random starting MPS (negative: random)
-      "site_order": string,                  # Order of the orbitals in the chain (none or fiedler; input auto resolved by localize)
+      "site_order": string,                  # Order of the orbitals in the chain (none or fiedler)
       "reorder_every_iter": bool,            # Reconsider the order at every cycle
       "reorder_thrs": float,                 # Minimum relative cost gain for a new order
       "dmrg_threads": int,                   # Threads of the master in the DMRG (0: unchanged)
