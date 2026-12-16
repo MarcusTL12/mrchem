@@ -159,7 +159,7 @@ void initial_guess::gto::project_mo(OrbitalVector &Phi, double prec, const std::
                 grid_was_built = true;
                 mrcpp::build_grid(Phi[i].real(), mo_i_grid);
                 mrcpp::project(prec, Phi[i].real(), mo_i_screened);
-                Phi[i].real().crop(prec * 1e-1, false);
+                Phi[i].crop(prec * 1e-1, false);
             }
         }
         std::stringstream o_txt;
