@@ -186,13 +186,15 @@ TEST_CASE("Orbital", "[orbital]") {
     }
 
     SECTION("save and load on another MRA") {
-        auto [order, scale] = GENERATE(table<int, int>({{5, -4}, {3, -5}}));
-        const std::string name = "orbital_test_mra_other_" + std::to_string(order) + "_" + std::to_string(mrcpp::mpi::wrk_rank);
+        // another root scale, another order, another basis type
+        auto [type, order, scale] = GENERATE(table<int, int, int>({{mrcpp::Interpol, 5, -4}, {mrcpp::Interpol, 3, -5}, {mrcpp::Legendre, 5, -5}}));
+        const std::string name = "orbital_test_mra_other_" + std::to_string(type) + std::to_string(order) + std::to_string(-scale) + "_" + std::to_string(mrcpp::mpi::wrk_rank);
         OrbitalFileGuard guard(name);
 
         mrcpp::BoundingBox<3> world(scale, {-1, -1, -1}, {2, 2, 2});
-        mrcpp::InterpolatingBasis basis(order);
-        mrcpp::MultiResolutionAnalysis<3> mra(world, basis, 25);
+        mrcpp::InterpolatingBasis ibasis(order);
+        mrcpp::LegendreBasis lbasis(order);
+        mrcpp::MultiResolutionAnalysis<3> mra = (type == mrcpp::Interpol) ? mrcpp::MultiResolutionAnalysis<3>(world, ibasis, 25) : mrcpp::MultiResolutionAnalysis<3>(world, lbasis, 25);
         REQUIRE(not(mra == *MRA));
 
         Orbital phi(SPIN::Paired);
@@ -203,8 +205,6 @@ TEST_CASE("Orbital", "[orbital]") {
         Orbital phi_in;
         orbital::loadOrbital(name, phi_in);
         REQUIRE(phi_in.real().getMRA() == mra);
-        REQUIRE(phi_in.real().getMRA().getOrder() == order);
-        REQUIRE(phi_in.real().getMRA().getWorldBox().getScale() == scale);
         check_same_orbital(phi, phi_in);
     }
 

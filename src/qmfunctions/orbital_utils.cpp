@@ -389,11 +389,9 @@ OrbitalVector orbital::load_orbitals(const std::string &file, int n_orbs) {
         orbname << file << "_idx_" << i;
         loadOrbital(orbname.str(), phi_i);
         phi_i.setRank(i);
-        if (phi_i.hasReal() and not(phi_i.CompD[0]->getMRA() == *MRA))
-            MSG_ABORT("Checkpoint orbital " << orbname.str() << " was written with a different MRA; use guess_type = mw to restart from another MRA");
-        if (phi_i.hasImag() and not(phi_i.CompC[0]->getMRA() == *MRA))
-            MSG_ABORT("Checkpoint orbital " << orbname.str() << " was written with a different MRA; use guess_type = mw to restart from another MRA");
         if (phi_i.hasReal() or phi_i.hasImag()) {
+            const auto &mra = phi_i.isreal() ? phi_i.CompD[0]->getMRA() : phi_i.CompC[0]->getMRA();
+            if (not(mra == *MRA)) MSG_ABORT("Checkpoint orbital " << orbname.str() << " was written with a different MRA; use guess_type = mw to restart from another MRA");
             Phi.push_back(phi_i);
             print_utils::qmfunction(2, "'" + orbname.str() + "'", phi_i, t1);
             if (not mrcpp::mpi::my_func(phi_i)) phi_i.free();
@@ -1120,7 +1118,7 @@ void orbital::loadOrbital(const std::string &file, Orbital &orb) {
     if (not legacy) {
         bool ok = (data.type == mrcpp::Interpol or data.type == mrcpp::Legendre);
         ok = ok and data.order > 0 and data.order <= mrcpp::MaxOrder;
-        ok = ok and data.depth > 0 and data.depth <= mrcpp::MaxDepth;
+        ok = ok and data.depth <= mrcpp::MaxDepth;
         ok = ok and data.boxes[0] > 0 and data.boxes[1] > 0 and data.boxes[2] > 0;
         if (not ok) MSG_ABORT("Invalid MRA data in file " << fmeta.str());
 
