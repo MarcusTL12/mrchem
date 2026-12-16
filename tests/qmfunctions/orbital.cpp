@@ -23,6 +23,9 @@
  * <https://mrchem.readthedocs.io/>
  */
 
+#include <cstdio>
+#include <fstream>
+
 #include "catch2/catch_all.hpp"
 
 #include "mrchem.h"
@@ -43,6 +46,26 @@ std::function<double(const mrcpp::Coord<3> &r)> g = [](const mrcpp::Coord<3> &r)
     double R = std::sqrt(r[0] * r[0] + r[1] * r[1] + r[2] * r[2]);
     return std::exp(-2.0 * R * R);
 };
+
+/** Removes the files written by saveOrbital for the given prefix */
+struct OrbitalFileGuard {
+    std::string name;
+    explicit OrbitalFileGuard(const std::string &n)
+            : name(n) {}
+    ~OrbitalFileGuard() {
+        std::remove((name + ".meta").c_str());
+        std::remove((name + "_real.tree").c_str());
+        std::remove((name + "_complex.tree").c_str());
+    }
+};
+
+void check_same_orbital(Orbital &phi_in, Orbital &phi_out) {
+    REQUIRE(phi_out.isreal());
+    REQUIRE(phi_out.real().getNNodes() == phi_in.real().getNNodes());
+    REQUIRE(phi_out.norm() == Catch::Approx(phi_in.norm()).epsilon(1.0e-14));
+    std::vector<mrcpp::Coord<3>> points = {{0.1, 0.2, -0.3}, {-0.5, 0.4, 0.7}, {1.1, -0.2, 0.05}};
+    for (const auto &r : points) REQUIRE(phi_out.real().evalf(r) == Catch::Approx(phi_in.real().evalf(r)).epsilon(1.0e-14));
+}
 
 TEST_CASE("Orbital", "[orbital]") {
     const double prec = 1.0e-3;
@@ -146,6 +169,65 @@ TEST_CASE("Orbital", "[orbital]") {
                 }
             }
         }
+    }
+
+    SECTION("save and load on the default MRA") {
+        const std::string name = "orbital_test_mra_default_" + std::to_string(mrcpp::mpi::wrk_rank);
+        OrbitalFileGuard guard(name);
+
+        Orbital phi(SPIN::Paired);
+        mrcpp::project(phi, g, prec);
+        orbital::saveOrbital(name, phi);
+
+        Orbital phi_in;
+        orbital::loadOrbital(name, phi_in);
+        REQUIRE(phi_in.real().getMRA() == *MRA);
+        check_same_orbital(phi, phi_in);
+    }
+
+    SECTION("save and load on another MRA") {
+        auto [order, scale] = GENERATE(table<int, int>({{5, -4}, {3, -5}}));
+        const std::string name = "orbital_test_mra_other_" + std::to_string(order) + "_" + std::to_string(mrcpp::mpi::wrk_rank);
+        OrbitalFileGuard guard(name);
+
+        mrcpp::BoundingBox<3> world(scale, {-1, -1, -1}, {2, 2, 2});
+        mrcpp::InterpolatingBasis basis(order);
+        mrcpp::MultiResolutionAnalysis<3> mra(world, basis, 25);
+        REQUIRE(not(mra == *MRA));
+
+        Orbital phi(SPIN::Paired);
+        phi.setReal(new mrcpp::FunctionTree<3, double>(mra));
+        mrcpp::project<3, double>(prec, phi.real(), g);
+        orbital::saveOrbital(name, phi);
+
+        Orbital phi_in;
+        orbital::loadOrbital(name, phi_in);
+        REQUIRE(phi_in.real().getMRA() == mra);
+        REQUIRE(phi_in.real().getMRA().getOrder() == order);
+        REQUIRE(phi_in.real().getMRA().getWorldBox().getScale() == scale);
+        check_same_orbital(phi, phi_in);
+    }
+
+    SECTION("load legacy meta data") {
+        const std::string name = "orbital_test_mra_legacy_" + std::to_string(mrcpp::mpi::wrk_rank);
+        OrbitalFileGuard guard(name);
+
+        Orbital phi(SPIN::Paired);
+        mrcpp::project(phi, g, prec);
+        orbital::saveOrbital(name, phi);
+
+        // overwrite meta data by one without MRA data
+        mrcpp::CompFunctionData<3> legacy;
+        legacy.isreal = 1;
+        legacy.Ncomp = 1;
+        std::fstream f(name + ".meta", std::ios::out | std::ios::binary);
+        f.write((char *)&legacy, sizeof(mrcpp::CompFunctionData<3>));
+        f.close();
+
+        Orbital phi_in;
+        orbital::loadOrbital(name, phi_in);
+        REQUIRE(phi_in.real().getMRA() == *MRA);
+        check_same_orbital(phi, phi_in);
     }
 }
 

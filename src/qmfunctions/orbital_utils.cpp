@@ -389,6 +389,10 @@ OrbitalVector orbital::load_orbitals(const std::string &file, int n_orbs) {
         orbname << file << "_idx_" << i;
         loadOrbital(orbname.str(), phi_i);
         phi_i.setRank(i);
+        if (phi_i.hasReal() and not(phi_i.CompD[0]->getMRA() == *MRA))
+            MSG_ABORT("Checkpoint orbital " << orbname.str() << " was written with a different MRA; use guess_type = mw to restart from another MRA");
+        if (phi_i.hasImag() and not(phi_i.CompC[0]->getMRA() == *MRA))
+            MSG_ABORT("Checkpoint orbital " << orbname.str() << " was written with a different MRA; use guess_type = mw to restart from another MRA");
         if (phi_i.hasReal() or phi_i.hasImag()) {
             Phi.push_back(phi_i);
             print_utils::qmfunction(2, "'" + orbname.str() + "'", phi_i, t1);
@@ -1016,7 +1020,22 @@ void orbital::saveOrbital(const std::string &file, const Orbital &orb, int text_
         std::fstream f;
         f.open(metafile.str(), std::ios::out | std::ios::binary);
         if (not f.is_open()) MSG_ERROR("Unable to open file");
-        f.write((char *)&orb.func_ptr->data, sizeof(mrcpp::CompFunctionData<3>));
+        // describe the MRA of the saved tree, which is not necessarily the default MRA
+        mrcpp::CompFunctionData<3> data = orb.data();
+        if (orb.isreal() or orb.iscomplex()) {
+            const auto &tree_mra = orb.isreal() ? orb.CompD[0]->getMRA() : orb.CompC[0]->getMRA();
+            const auto &box = tree_mra.getWorldBox();
+            data.type = tree_mra.getScalingBasis().getScalingType();
+            data.order = tree_mra.getOrder();
+            data.depth = tree_mra.getMaxDepth();
+            data.scale = box.getScale();
+            for (int d = 0; d < 3; d++) {
+                data.boxes[d] = box.size(d);
+                data.corner[d] = box.getCornerIndex().getTranslation(d);
+            }
+        }
+        data.shared = 0;
+        f.write((char *)&data, sizeof(mrcpp::CompFunctionData<3>));
         f.close();
     }
 
@@ -1047,7 +1066,9 @@ void orbital::saveOrbital(const std::string &file, const Orbital &orb, int text_
  *
  * Given a file name prefix (e.g. "phi_0"), this will read separate
  * binary files for meta data ("phi_0.meta"), real ("phi_0_re.tree")
- * and imaginary ("phi_0_im.tree") parts.
+ * and imaginary ("phi_0_im.tree") parts. The trees are loaded into the MRA
+ * stored in the meta data, which may differ from the default MRA. Files without
+ * MRA data (written by older versions) are loaded into the default MRA.
  */
 void orbital::loadOrbital(const std::string &file, Orbital &orb) {
     if (orb.hasReal()) MSG_ERROR("Orbital not empty");
@@ -1087,26 +1108,47 @@ void orbital::loadOrbital(const std::string &file, Orbital &orb) {
     if (f.is_open()) f.read((char *)&orb.func_ptr->data, sizeof(mrcpp::CompFunctionData<3>));
     f.close();
 
-    std::array<int, 3> corner{orb.data().corner[0], orb.data().corner[1], orb.data().corner[2]};
-    std::array<int, 3> boxes{orb.data().boxes[0], orb.data().boxes[1], orb.data().boxes[2]};
-    mrcpp::BoundingBox<3> world(orb.data().scale, corner, boxes);
+    // stale flags from the file
+    orb.func_ptr->data.conj = 0;
+    orb.func_ptr->data.shared = 0;
+    const auto &data = orb.data();
 
+    // Files without MRA data (legacy) are loaded into the default MRA (mra == nullptr).
+    // The same holds for files written with the default MRA.
     mrcpp::MultiResolutionAnalysis<3> *mra = nullptr;
-    if (orb.data().type == mrcpp::Interpol) {
-        mrcpp::InterpolatingBasis basis(orb.data().order);
-        mra = new mrcpp::MultiResolutionAnalysis<3>(world, basis, orb.data().depth);
-    } else if (orb.data().type == mrcpp::Legendre) {
-        mrcpp::LegendreBasis basis(orb.data().order);
-        mra = new mrcpp::MultiResolutionAnalysis<3>(world, basis, orb.data().depth);
-    } else {
-        MSG_ABORT("Invalid basis type!");
+    bool legacy = data.depth == 0 or (data.boxes[0] == 0 and data.boxes[1] == 0 and data.boxes[2] == 0);
+    if (not legacy) {
+        bool ok = (data.type == mrcpp::Interpol or data.type == mrcpp::Legendre);
+        ok = ok and data.order > 0 and data.order <= mrcpp::MaxOrder;
+        ok = ok and data.depth > 0 and data.depth <= mrcpp::MaxDepth;
+        ok = ok and data.boxes[0] > 0 and data.boxes[1] > 0 and data.boxes[2] > 0;
+        if (not ok) MSG_ABORT("Invalid MRA data in file " << fmeta.str());
+
+        std::array<int, 3> corner{data.corner[0], data.corner[1], data.corner[2]};
+        std::array<int, 3> boxes{data.boxes[0], data.boxes[1], data.boxes[2]};
+        mrcpp::BoundingBox<3> world(data.scale, corner, boxes);
+        if (data.type == mrcpp::Interpol) {
+            mrcpp::InterpolatingBasis basis(data.order);
+            mra = new mrcpp::MultiResolutionAnalysis<3>(world, basis, data.depth);
+        } else {
+            mrcpp::LegendreBasis basis(data.order);
+            mra = new mrcpp::MultiResolutionAnalysis<3>(world, basis, data.depth);
+        }
+        if (*mra == *MRA) {
+            delete mra;
+            mra = nullptr;
+        }
     }
 
     // reading real orbital
     if (orb.isreal()) {
         std::stringstream fname;
         fname << file << "_real";
-        orb.alloc(1);
+        if (mra != nullptr) {
+            orb.setReal(new mrcpp::FunctionTree<3, double>(*mra));
+        } else {
+            orb.alloc(1);
+        }
         orb.CompD[0]->loadTree(fname.str());
     }
 
@@ -1114,7 +1156,11 @@ void orbital::loadOrbital(const std::string &file, Orbital &orb) {
     if (orb.iscomplex()) {
         std::stringstream fname;
         fname << file << "_complex";
-        orb.alloc(1);
+        if (mra != nullptr) {
+            orb.setCplx(new mrcpp::FunctionTree<3, ComplexDouble>(*mra));
+        } else {
+            orb.alloc(1);
+        }
         orb.CompC[0]->loadTree(fname.str());
     }
     delete mra;
