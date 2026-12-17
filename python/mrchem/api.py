@@ -289,4 +289,12 @@ def write_rsp_calculations(user_dict, mol_dict, origin):
                 rsp_key = "nuc_mag-" + atom_key
                 rsp_dict[rsp_key] = rsp_calc
 
+    # all response calculations write the same checkpoint files X_rsp_<dir>/Y_rsp_<dir>
+    if user_dict["Response"]["guess_type"].lower() == "chk" and len(rsp_dict) > 1:
+        print("Several response calculations share the checkpoint files, using zero initial guess for all of them")
+        for rsp_calc in rsp_dict.values():
+            for rsp_comp in rsp_calc["components"]:
+                rsp_comp["initial_guess"]["type"] = "none"
+                rsp_comp["initial_guess"]["prec"] = user_dict["Response"]["guess_prec"]
+
     return rsp_dict
