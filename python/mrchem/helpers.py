@@ -394,15 +394,14 @@ def write_rsp_calc(omega, user_dict, origin):
         program_guess_type = user_guess_type
         program_guess_prec = user_guess_prec
 
-        # check that initial guess files exist
-        if user_guess_type == "chk" and not rsp_dict["run"][dir]:
-            # no checkpoint guess for directions that are not solved
-            program_guess_type = "none"
-        elif user_guess_type == "chk":
+        # check that initial guess files exist (no checkpoint guess for directions that are not solved)
+        if user_guess_type == "chk":
             # Y is written only for dynamic response
             chk_X = Path(f"{rsp_dict['path_checkpoint']}/X_rsp_{dir:d}_idx_0.meta")
             chk_Y = Path(f"{rsp_dict['path_checkpoint']}/Y_rsp_{dir:d}_idx_0.meta")
-            if not (chk_X.is_file() and (chk_Y.is_file() or not rsp_calc["dynamic"])):
+            if not rsp_dict["run"][dir]:
+                program_guess_type = "none"
+            elif not (chk_X.is_file() and (chk_Y.is_file() or not rsp_calc["dynamic"])):
                 print(
                     f"No checkpoint guess found in {rsp_dict['path_checkpoint']} for direction {dir:d}, falling back to zero initial guess"
                 )

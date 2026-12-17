@@ -931,7 +931,7 @@ User input reference
     **Predicates**
       - ``1.0e-10 < value < 1.0``
   
-   :guess_type: Type of initial guess for response. ``none`` will start from a zero guess for the response functions. ``chk`` restarts a previous calculation which was dumped using the ``write_checkpoint`` keyword. All response calculations write the same checkpoint files, so ``chk`` falls back to ``none`` when the input has more than one (several frequencies or properties); use a separate ``path_checkpoint`` for each. Files of another perturbation (electric vs magnetic) abort the calculation. ``mw`` will start from final orbitals in a previous calculation written using the ``write_orbitals`` keyword. The orbitals will be re-projected into the new computational setup. 
+   :guess_type: Type of initial guess for response. ``none`` will start from a zero guess for the response functions. ``chk`` restarts a previous calculation which was dumped using the ``write_checkpoint`` keyword. All response calculations write the same checkpoint files, so ``chk`` falls back to ``none`` when the input has more than one (several frequencies or properties): restart each from its own input and ``path_checkpoint``, together with the SCF ``chk`` guess. Files left by a calculation with another perturbation (electric vs magnetic) abort, another frequency or nucleus gives a poor guess. ``mw`` will start from final orbitals in a previous calculation written using the ``write_orbitals`` keyword. The orbitals will be re-projected into the new computational setup. 
   
     **Type** ``str``
   

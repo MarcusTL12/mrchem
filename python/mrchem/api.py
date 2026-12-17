@@ -291,7 +291,9 @@ def write_rsp_calculations(user_dict, mol_dict, origin):
 
     # all response calculations write the same checkpoint files X_rsp_<dir>/Y_rsp_<dir>
     if user_dict["Response"]["guess_type"].lower() == "chk" and len(rsp_dict) > 1:
-        print("Several response calculations share the checkpoint files, using zero initial guess for all of them")
+        print(
+            "Several response calculations share the checkpoint files, using zero initial guess for all of them (restart each from its own input and path_checkpoint)"
+        )
         for rsp_calc in rsp_dict.values():
             for rsp_comp in rsp_calc["components"]:
                 rsp_comp["initial_guess"]["type"] = "none"
