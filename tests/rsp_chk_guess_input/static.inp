@@ -1,0 +1,26 @@
+# response chk guess: static, files for all directions, only z solved
+
+world_prec = 1.0e-4
+
+Molecule {
+$coords
+H   0.0     0.0    -0.7
+H   0.0     0.0     0.7
+$end
+}
+
+WaveFunction {
+  method = HF
+}
+
+Properties {
+  polarizability = true
+}
+Polarizability {
+  frequency = [0.0]
+}
+Response {
+  run = [false, false, true]
+  guess_type = chk
+  path_checkpoint = chk_static
+}

@@ -1,0 +1,26 @@
+# response chk guess: dynamic, X but no Y
+
+world_prec = 1.0e-4
+
+Molecule {
+$coords
+H   0.0     0.0    -0.7
+H   0.0     0.0     0.7
+$end
+}
+
+WaveFunction {
+  method = HF
+}
+
+Properties {
+  polarizability = true
+}
+Polarizability {
+  frequency = [0.05]
+}
+Response {
+  run = [false, false, true]
+  guess_type = chk
+  path_checkpoint = chk_dynamic_x
+}

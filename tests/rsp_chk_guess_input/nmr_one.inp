@@ -1,0 +1,27 @@
+# response chk guess: nucleus-specific NMR, one nucleus, upper-case CHK
+
+world_prec = 1.0e-4
+
+Molecule {
+$coords
+H   0.0     0.0    -0.7
+H   0.0     0.0     0.7
+$end
+}
+
+WaveFunction {
+  method = HF
+}
+
+Properties {
+  nmr_shielding = true
+}
+NMRShielding {
+  nuclear_specific = true
+  nucleus_k = [0]
+}
+Response {
+  run = [true, true, true]
+  guess_type = CHK
+  path_checkpoint = chk_nmr_one
+}

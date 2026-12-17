@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+
+import json
+import shutil
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from tester import *  # isort:skip
+
+options = script_cli()
+
+# The launcher (dry run) checks for the response checkpoint files X_rsp_<dir>_idx_0.meta
+# (and Y_rsp_<dir>_idx_0.meta for dynamic response) and falls back to a zero guess
+# ("none") when they are missing, for directions that are not solved, and when the
+# input has several response calculations (they share the checkpoint file names).
+# Expected (guess type, guess prec) per direction; world_prec 1e-4, guess_prec 1e-3.
+chk = ("chk", 1.0e-4)
+zero = ("none", 1.0e-3)
+X = [f"X_rsp_{d}_idx_0.meta" for d in range(3)]
+Y = [f"Y_rsp_{d}_idx_0.meta" for d in range(3)]
+cases = {
+    "static": (X, {"ext_el-0.000000": [zero, zero, chk]}),
+    "static_missing": ([], {"ext_el-0.000000": [zero, zero, zero]}),
+    "dynamic_x": (X, {"ext_el-0.050000": [zero, zero, zero]}),
+    "dynamic_xy": (X + Y, {"ext_el-0.050000": [zero, zero, chk]}),
+    "two_freq": (X + Y, {"ext_el-0.000000": [zero] * 3, "ext_el-0.050000": [zero] * 3}),
+    "pol_mag": (X + Y, {"ext_el-0.000000": [zero] * 3, "ext_mag-0.000000": [zero] * 3}),
+    "nmr_one": (X, {"nuc_mag-0h": [chk] * 3}),
+    "nmr_all": (X, {"nuc_mag-0h": [zero] * 3, "nuc_mag-1h": [zero] * 3}),
+}
+
+work_dir = Path(options.work_dir)
+ierr = 0
+for case, (files, expected) in cases.items():
+    # fresh dummy checkpoint files (the work dir persists between test runs)
+    chk_dir = work_dir / f"chk_{case}"
+    shutil.rmtree(chk_dir, ignore_errors=True)
+    chk_dir.mkdir(parents=True)
+    for f in files:
+        (chk_dir / f).touch()
+
+    ierr += run(options, input_file=case, filters=None, extra_args=["-D"])
+
+    with (work_dir / f"{case}.json").open("r") as fh:
+        rsp = json.load(fh)["input"]["rsp_calculations"]
+    computed = {
+        key: [(c["initial_guess"]["type"], c["initial_guess"]["prec"]) for c in calc["components"]]
+        for key, calc in rsp.items()
+    }
+    passed = computed == expected
+    sys.stdout.write(f"case {case}: {'PASSED' if passed else 'FAILED'}\n")
+    if not passed:
+        sys.stdout.write(f"  expected {expected}\n  computed {computed}\n")
+        ierr += 137
+
+sys.exit(ierr)
