@@ -1,4 +1,4 @@
-# response chk guess: two frequencies, files present
+# response chk guess: two frequencies, files present, upper-case CHK
 
 world_prec = 1.0e-4
 
@@ -21,6 +21,6 @@ Polarizability {
 }
 Response {
   run = [false, false, true]
-  guess_type = chk
+  guess_type = CHK
   path_checkpoint = chk_two_freq
 }

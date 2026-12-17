@@ -41,6 +41,7 @@ for case, (files, expected) in cases.items():
     for f in files:
         (chk_dir / f).touch()
 
+    (work_dir / f"{case}.json").unlink(missing_ok=True)
     ierr += run(options, input_file=case, filters=None, extra_args=["-D"])
 
     with (work_dir / f"{case}.json").open("r") as fh:
