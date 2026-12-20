@@ -42,6 +42,7 @@ namespace mrenv {
 void init_printer(const json &json_print);
 void init_mra(const json &json_mra);
 void init_mpi(const json &json_mpi);
+void init_scratch(const json &json_scratch);
 void print_header();
 } // namespace mrenv
 
@@ -68,6 +69,7 @@ void mrenv::initialize(const json &json_inp) {
     auto json_print = json_inp.find("printer");
     auto json_mra = json_inp.find("mra");
     auto json_mpi = json_inp.find("mpi");
+    auto json_scratch = json_inp.find("scratch");
 
     if (json_mra == json_inp.end()) {
         MSG_ABORT("Missing MRA input!");
@@ -75,6 +77,7 @@ void mrenv::initialize(const json &json_inp) {
         mrenv::init_mra(*json_mra);
     }
     if (json_mpi != json_inp.end()) mrenv::init_mpi(*json_mpi);
+    if (json_scratch != json_inp.end()) mrenv::init_scratch(*json_scratch);
     if (json_print != json_inp.end()) mrenv::init_printer(*json_print);
 
     mrenv::print_header();
@@ -134,6 +137,70 @@ void mrenv::init_mpi(const json &json_mpi) {
     mrcpp::mpi::omp_threads = json_mpi["omp_threads"];
     mrcpp::mpi::use_omp_num_threads = json_mpi["use_omp_num_threads"];
     mrcpp::mpi::initialize(); // NB: must be after bank_size and init_mra but before init_printer and print_header
+}
+
+/** @brief Set the scratch file paths (no directory is created before the first use) */
+void mrenv::init_scratch(const json &json_scratch) {
+    auto path = json_scratch["path"].get<std::string>();
+    auto local_path = json_scratch["local_path"].get<std::string>();
+    mrcpp::scratch::set_paths(path, local_path);
+}
+
+/** @brief Collect, print and reset the scratch I/O statistics of this run
+ *
+ * @param[in] json_inp: program input, read for the scratch section
+ * @returns JSON with the kain_level and the counters summed over the workers
+ *          (max_live_files is the maximum over the workers)
+ *
+ * @details Calls mrcpp::scratch::finalize() after reading the counters, which removes the
+ * scratch directory of this process. Nothing is printed if scratch was not used.
+ *
+ * MPI: Collective over mrcpp::mpi::comm_wrk, every worker must call it.
+ */
+json mrenv::scratch_summary(const json &json_inp) {
+    const auto &c = mrcpp::scratch::counters();
+    long sum_l[5] = {c.stores, c.loads, c.bytesWritten, c.bytesRead, c.liveFiles};
+    long max_l = c.maxLiveFiles;
+    double io_time = c.ioTime;
+#ifdef MRCHEM_HAS_MPI
+    MPI_Allreduce(MPI_IN_PLACE, sum_l, 5, MPI_LONG, MPI_SUM, mrcpp::mpi::comm_wrk);
+    MPI_Allreduce(MPI_IN_PLACE, &max_l, 1, MPI_LONG, MPI_MAX, mrcpp::mpi::comm_wrk);
+    MPI_Allreduce(MPI_IN_PLACE, &io_time, 1, MPI_DOUBLE, MPI_SUM, mrcpp::mpi::comm_wrk);
+#endif
+    mrcpp::scratch::finalize();
+
+    int kain_level = 0;
+    std::string path, local_path;
+    if (json_inp.contains("scratch")) {
+        const auto &json_scratch = json_inp["scratch"];
+        kain_level = json_scratch["kain_level"];
+        path = json_scratch["path"].get<std::string>();
+        local_path = json_scratch["local_path"].get<std::string>();
+        if (local_path.empty()) local_path = path;
+    }
+
+    if (kain_level > 0 || sum_l[0] > 0) {
+        auto mb = [](long bytes) { return static_cast<double>(bytes) / (1024.0 * 1024.0); };
+        mrcpp::print::header(0, "Scratch usage");
+        println(0, " Shared path                      " << path);
+        println(0, " Local path                       " << local_path);
+        println(0, " KAIN level                       " << kain_level);
+        println(0, " Trees stored / loaded            " << sum_l[0] << " / " << sum_l[1]);
+        mrcpp::print::value(0, "Written (MB)", mb(sum_l[2]), "", 1, false);
+        mrcpp::print::value(0, "Read (MB)", mb(sum_l[3]), "", 1, false);
+        println(0, " Files alive at end / peak        " << sum_l[4] << " / " << max_l);
+        mrcpp::print::value(0, "I/O time, summed over ranks", io_time, "(sec)", 3, false);
+        mrcpp::print::separator(0, '=', 1);
+    }
+
+    return {{"kain_level", kain_level},
+            {"stores", sum_l[0]},
+            {"loads", sum_l[1]},
+            {"bytes_written", sum_l[2]},
+            {"bytes_read", sum_l[3]},
+            {"live_files", sum_l[4]},
+            {"max_live_files", max_l},
+            {"io_time", io_time}};
 }
 
 void mrenv::print_header() {

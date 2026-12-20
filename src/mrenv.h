@@ -38,6 +38,8 @@ void dump_json(const nlohmann::json &json_inp, const nlohmann::json &json_out);
 void initialize(const nlohmann::json &json_inp);
 void finalize(double wt);
 
+nlohmann::json scratch_summary(const nlohmann::json &json_inp);
+
 } // namespace mrenv
 namespace detail {
 std::string remove_extension(const std::string &fname);

@@ -90,6 +90,8 @@ int main(int argc, char **argv) {
         // Global success field: true if all requested calculations succeeded
         json_out["success"] = detail::all_success(json_out);
     }
+    // Scratch usage (collective over the workers)
+    json_out["scratch"] = mrenv::scratch_summary(json_inp);
     // Provenance
     json_out["provenance"] = {{"creator", "MRChem"},
                               {"version", program_version()},

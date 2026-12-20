@@ -60,6 +60,7 @@ def translate_input(user_dict):
         "schema_name": "mrchem_input",
         "schema_version": 1,
         "mpi": mpi_dict,
+        "scratch": write_scratch(user_dict),
         "mra": mra_dict,
         "printer": user_dict["Printer"],
         "molecule": mol_dict,
@@ -81,6 +82,15 @@ def write_mpi(user_dict):
         "use_omp_num_threads": user_dict["MPI"]["use_omp_num_threads"],
     }
     return mpi_dict
+
+
+def write_scratch(user_dict):
+    scratch_dict = {
+        "path": user_dict["Scratch"]["path"],
+        "local_path": user_dict["Scratch"]["local_path"],
+        "kain_level": user_dict["Scratch"]["kain_level"],
+    }
+    return scratch_dict
 
 
 def write_mra(user_dict, mol_dict):

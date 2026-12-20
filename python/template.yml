@@ -208,6 +208,36 @@ sections:
         docstring: |
           This will use the environment variable OMP_NUM_THREADS to determine the
           average number of threads for OMP (bank will use 1, workers may use more).
+  - name: Scratch
+    docstring: |
+      Scratch files keep data that is not in use on disk, to save memory.
+      Every process writes into its own directory below the given path, created
+      on first use and removed at the end of the run.
+    keywords:
+      - name: path
+        type: str
+        default: 'scratch/'
+        docstring: |
+          Parent directory for scratch files that are seen by all processes (shared
+          disk). A relative path is relative to the directory the program runs in.
+          Must be on disk: a RAM disk (such as /tmp on some machines) defeats the
+          purpose, as it keeps data in memory.
+      - name: local_path
+        type: str
+        default: ''
+        docstring: |
+          Parent directory on node-local disk, for scratch files that a process
+          writes and reads itself (e.g. the KAIN history). Empty means ``path``.
+      - name: kain_level
+        type: int
+        default: 0
+        predicates:
+          - 0 <= value <= 2
+        docstring: |
+          Where the KAIN history (SCF and linear response) is kept. 0: in memory.
+          1: the whole history on disk between iterations, loaded during the
+          acceleration. 2: history on disk, loaded one orbital at a time (least
+          memory, more reads).
   - name: Basis
     docstring: |
       Define polynomial basis.
