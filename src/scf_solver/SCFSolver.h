@@ -51,6 +51,7 @@ public:
     virtual ~SCFSolver() = default;
 
     void setHistory(int hist) { this->history = hist; }
+    void setScratchLevel(int level) { this->scratch_level = level; }
     void setCheckpoint(bool chk) { this->checkpoint = chk; }
     void setThreshold(double orb, double prop);
     void setOrbitalPrec(double init, double final);
@@ -64,6 +65,7 @@ public:
 
 protected:
     int history{0};                        ///< Maximum length of KAIN history
+    int scratch_level{0};                  ///< Where the KAIN history is kept: 0 memory, 1 scratch (whole), 2 scratch (per orbital)
     int maxIter{-1};                       ///< Maximum number of iterations
     bool checkpoint{false};                ///< Dump orbitals to file every iteration
     double orbThrs{-1.0};                  ///< Convergence threshold for norm of orbital update

@@ -68,6 +68,8 @@ json LinearResponseSolver::optimize(double omega, Molecule &mol, FockBuilder &F_
     // Setup KAIN accelerators
     KAIN kain_x(this->history);
     KAIN kain_y(this->history);
+    kain_x.setScratchLevel(this->scratch_level);
+    kain_y.setScratchLevel(this->scratch_level);
     OrbitalVector &Phi_0 = mol.getOrbitals();
     OrbitalVector &X_n = mol.getOrbitalsX();
     OrbitalVector &Y_n = mol.getOrbitalsY();

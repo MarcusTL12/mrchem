@@ -282,6 +282,7 @@ def write_scf_solver(user_dict, wf_dict):
         "environment": wf_dict["environment_name"],
         "external_field": wf_dict["external_name"],
         "kain": scf_dict["kain"],
+        "kain_level": user_dict["Scratch"]["kain_level"],
         "max_iter": scf_dict["max_iter"],
         "rotation": scf_dict["rotation"],
         "localize": scf_dict["localize"],
@@ -514,6 +515,7 @@ def write_rsp_solver(user_dict, wf_dict, d):
     solver_dict = {
         "method": wf_dict["method_name"],
         "kain": rsp_dict["kain"],
+        "kain_level": user_dict["Scratch"]["kain_level"],
         "max_iter": rsp_dict["max_iter"],
         "file_chk_x": rsp_dict["path_checkpoint"] + "/X_rsp_" + str(d),
         "file_chk_y": rsp_dict["path_checkpoint"] + "/Y_rsp_" + str(d),

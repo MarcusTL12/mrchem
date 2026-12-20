@@ -85,6 +85,7 @@ void Accelerator::clearLinearSystem() {
  * set or not.
  */
 void Accelerator::rotate(const ComplexMatrix &U, bool all) {
+    if (this->scratchLevel > 0) NOT_IMPLEMENTED_ABORT;
     Timer t_tot;
     int nOrbs = this->orbitals.size() - 1;
     int nFock = this->fock.size() - 1;
@@ -243,6 +244,7 @@ void Accelerator::solveLinearSystem() {
  * zero history input returns latest orbital set.
  */
 void Accelerator::copyOrbitals(OrbitalVector &Phi, int nHistory) {
+    if (this->scratchLevel > 0) NOT_IMPLEMENTED_ABORT;
     Timer t_tot;
     int totHistory = this->orbitals.size();
     if (nHistory >= totHistory or nHistory < 0) MSG_ABORT("Requested orbitals unavailable");
@@ -259,6 +261,7 @@ void Accelerator::copyOrbitals(OrbitalVector &Phi, int nHistory) {
  * Input set is overwritten if it contains orbitals. Counts backwards,
  * zero history input returns latest orbital set. */
 void Accelerator::copyOrbitalUpdates(OrbitalVector &dPhi, int nHistory) {
+    if (this->scratchLevel > 0) NOT_IMPLEMENTED_ABORT;
     Timer t_tot;
     int totHistory = this->dOrbitals.size();
     if (nHistory >= totHistory or nHistory < 0) MSG_ABORT("Requested orbitals unavailable");

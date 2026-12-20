@@ -255,6 +255,7 @@ json GroundStateSolver::optimize(Molecule &mol, FockBuilder &F) {
 
     auto scaling = std::vector<double>(Phi_n.size(), 1.0);
     KAIN kain(this->history, 0, false, scaling);
+    kain.setScratchLevel(this->scratch_level);
 
     DoubleVector errors = DoubleVector::Ones(Phi_n.size());
     double err_o = errors.maxCoeff();

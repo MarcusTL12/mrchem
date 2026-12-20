@@ -61,6 +61,7 @@ public:
     void setLocalPrintLevel(int p) { this->pl = p; }
     void setMaxHistory(int max) { this->maxHistory = max; }
     void setMinHistory(int min) { this->minHistory = min; }
+    void setScratchLevel(int level) { this->scratchLevel = level; }
 
     // clang-format off
     void accelerate(double prec,
@@ -84,6 +85,7 @@ protected:
     int minHistory;   ///< Accelerator is activated when history reaches this size
     int maxHistory;   ///< Oldest iteration is discarded when history exceeds this size
     bool sepOrbitals; ///< Use separate subspace for each orbital
+    int scratchLevel{0}; ///< History kept in memory (0) or in scratch files (1: loaded whole, 2: per orbital)
 
     std::vector<ComplexMatrix> A; ///< Vector of A matrices
     std::vector<ComplexVector> b; ///< Vector of b vectors

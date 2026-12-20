@@ -344,6 +344,7 @@ json driver::scf::run(const json &json_scf, Molecule &mol) {
 
         GroundStateSolver solver;
         solver.setHistory(kain);
+        solver.setScratchLevel(json_scf["scf_solver"].value("kain_level", 0));
         solver.setRotation(rotation);
         solver.setLocalize(localize);
         solver.setMethodName(method);
@@ -1063,6 +1064,7 @@ json driver::rsp::run(const json &json_rsp, Molecule &mol) {
 
             LinearResponseSolver solver(dynamic);
             solver.setHistory(kain);
+            solver.setScratchLevel(json_comp["rsp_solver"].value("kain_level", 0));
             solver.setMethodName(method);
             solver.setMaxIterations(max_iter);
             solver.setCheckpoint(checkpoint);
