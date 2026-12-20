@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+
+# Reference JSONs (reference/h2o_l1.json, reference/h2o_l2.json) are the output of a run WITHOUT scratch: run both
+# inputs with kain_level = 0 (the energies must not depend on the level), e.g. from a scratch dir
+#   for l in l1 l2; do cp h2o_$l.inp /tmp/r/; (cd /tmp/r && sed -i 's/kain_level = [12]/kain_level = 0/' h2o_$l.inp \
+#     && <install>/bin/mrchem h2o_$l.inp && cp h2o_$l.json <test dir>/reference/); done
+# then check the numbers (E_tot of H2O PBE at world_prec 1e-3) before committing; also copy the .out files.
+# Register the test with add_subdirectory(h2o_scf_kain_scratch) in tests/CMakeLists.txt (done by the prototype branches).
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.append(str(Path(__file__).resolve().parents[1]))
+
+from tester import *  # isort:skip
+
+options = script_cli()
+
+filters = {
+    SUM_OCCUPIED: rel_tolerance(1.0e-8),
+    E_KIN:        rel_tolerance(1.0e-8),
+    E_EN:         rel_tolerance(1.0e-8),
+    E_EE:         rel_tolerance(1.0e-8),
+    E_XC:         rel_tolerance(1.0e-8),
+    E_EEXT:       rel_tolerance(1.0e-10),
+    E_NEXT:       rel_tolerance(1.0e-10),
+    E_EL:         rel_tolerance(1.0e-8),
+    DIPOLE_MOMENT(1):     abs_tolerance(1.0e-7),
+    DIPOLE_MOMENT_EL(1):  abs_tolerance(1.0e-7),
+    DIPOLE_MOMENT_NUC(1): abs_tolerance(1.0e-10),
+}
+
+KAIN = 5     # kain in the inputs
+NORB = 5     # occupied orbitals of H2O
+
+ierr = 0
+for level in (1, 2):
+    name = f"h2o_l{level}"
+    ierr |= run(options, input_file=name, filters=filters)
+    if options.skip_run:
+        continue
+    work = Path(options.work_dir)
+    out = json.loads((work / f"{name}.json").read_text())["output"]
+    sc = out["scratch"]
+    checks = {
+        "kain_level == level": sc["kain_level"] == level,
+        "stores > 0": sc["stores"] > 0,
+        "loads > 0": sc["loads"] > 0,
+        "live_files == 0": sc["live_files"] == 0,
+        # history of one accelerator: 2 functions (orbital and update) per orbital and KAIN step
+        "max_live_files <= 2*kain*Norb": sc["max_live_files"] <= 2 * KAIN * NORB,
+        "no mrcpp_* directory left in scratch/": not list((work / "scratch").glob("mrcpp_*")),
+    }
+    for what, ok in checks.items():
+        print(f"{name}: {'ok  ' if ok else 'FAIL'} {what}")
+        ierr |= not ok
+    if not all(checks.values()):
+        print(f"{name}: output.scratch = {sc}")
+
+sys.exit(1 if ierr else 0)
+# vim:syntax=sh:

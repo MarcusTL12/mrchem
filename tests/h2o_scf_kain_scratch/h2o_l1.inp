@@ -1,0 +1,45 @@
+# vim:syntax=sh:
+# H2O, generic placement (no coordinate is 0; translate = false, see CLAUDE.md Known issues, point evaluation at a box boundary)
+
+world_prec = 1.0e-3
+world_size = 6
+
+MPI {
+  numerically_exact = true
+}
+
+Molecule {
+translate = false
+$coords
+O    0.0123  -0.0217  -0.1250
+H   -1.4286   0.0113   1.0371
+H    1.4462  -0.0172   1.0138
+$end
+}
+
+WaveFunction {
+  method = DFT
+}
+
+DFT {
+$functionals
+PBE
+$end
+xc_library = xcfun
+}
+
+Properties {
+  dipole_moment = true
+}
+
+SCF {
+  run = true
+  kain = 5
+  max_iter = 15
+  orbital_thrs = 5.0e-3
+  guess_type = SAD_DZ
+}
+
+Scratch {
+  kain_level = 1
+}
