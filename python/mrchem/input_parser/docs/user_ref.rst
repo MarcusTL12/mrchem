@@ -252,7 +252,7 @@ User input reference
  :Scratch: Scratch files keep data that is not in use on disk, to save memory. Every process writes into its own directory below the given path, created on first use and removed at the end of the run. 
 
   :red:`Keywords`
-   :path: Parent directory for scratch files that are seen by all processes (shared disk). A relative path is relative to the directory the program runs in. Must be on disk: a RAM disk (such as /tmp on some machines) defeats the purpose, as it keeps data in memory. 
+   :path: Parent directory for scratch files that are seen by all processes (shared disk). A relative path is relative to the working directory of each process (with MPI normally the same for all ranks, but not on every cluster). Must be on disk: a RAM disk (such as /tmp on some machines) defeats the purpose, as it keeps data in memory. 
   
     **Type** ``str``
   
