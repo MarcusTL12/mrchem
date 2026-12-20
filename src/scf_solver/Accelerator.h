@@ -91,10 +91,15 @@ protected:
     std::vector<ComplexVector> b; ///< Vector of b vectors
     std::vector<ComplexVector> c; ///< Vector of c vectors
 
-    std::deque<OrbitalVector> orbitals;  ///< Orbital history
-    std::deque<OrbitalVector> dOrbitals; ///< Orbital update history
+    std::deque<OrbitalVector> orbitals;  ///< Orbital history (scratch levels > 0: older entries are offloaded to scratch files)
+    std::deque<OrbitalVector> dOrbitals; ///< Orbital update history (as orbitals)
     std::deque<ComplexMatrix> fock;      ///< Fock history
     std::deque<ComplexMatrix> dFock;     ///< Fock update history
+
+    void getHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi);
+    void releaseHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi);
+    void loadHistory();
+    void storeNewest();
 
     bool verifyOverlap(OrbitalVector &phi);
 

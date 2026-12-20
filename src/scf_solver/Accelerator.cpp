@@ -63,6 +63,77 @@ void Accelerator::clear() {
     clearLinearSystem();
 }
 
+/** @brief Older history entries of orbital n (all but the newest), as shallow copies
+ *
+ * @param n: orbital index
+ * @param phi: orbitals (out)
+ * @param fPhi: orbital updates (out)
+ *
+ * At scratch level 2 the entries are restored from the scratch files in place;
+ * releaseHistory drops them again.
+ */
+void Accelerator::getHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi) {
+    int nHistory = this->orbitals.size() - 1;
+    phi.clear();
+    fPhi.clear();
+    for (int i = 0; i < nHistory; i++) {
+        if (this->scratchLevel == 2) {
+            this->orbitals[i][n].restore();
+            this->dOrbitals[i][n].restore();
+        }
+        phi.push_back(this->orbitals[i][n]);
+        fPhi.push_back(this->dOrbitals[i][n]);
+    }
+}
+
+/** @brief Scratch level 2: drop the entries restored by getHistory
+ *
+ * The copies are cleared first, since release deletes the trees they point to.
+ */
+void Accelerator::releaseHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi) {
+    phi.clear();
+    fPhi.clear();
+    if (this->scratchLevel != 2) return;
+    int nHistory = this->orbitals.size() - 1;
+    for (int i = 0; i < nHistory; i++) {
+        this->orbitals[i][n].release();
+        this->dOrbitals[i][n].release();
+    }
+}
+
+/** @brief Scratch level 1: restore the whole history of this rank in place */
+void Accelerator::loadHistory() {
+    for (size_t i = 0; i < this->orbitals.size(); i++) {
+        for (size_t n = 0; n < this->orbitals[i].size(); n++) {
+            if (not mrcpp::mpi::my_func(this->orbitals[i][n])) continue;
+            this->orbitals[i][n].restore();
+            this->dOrbitals[i][n].restore();
+        }
+    }
+}
+
+/** @brief Scratch levels > 0: offload the newest entry, one orbital at a time
+ *
+ * The orbitals of the caller are not touched: the history gets new functions that own the files.
+ * At level 1 the older entries (loaded at the start of accelerate) are released.
+ */
+void Accelerator::storeNewest() {
+    auto &phi = this->orbitals.back();
+    auto &dPhi = this->dOrbitals.back();
+    for (size_t n = 0; n < phi.size(); n++) {
+        if (not mrcpp::mpi::my_func(phi[n])) continue;
+        phi[n] = Orbital(mrcpp::offload(phi[n]));
+        dPhi[n] = Orbital(mrcpp::offload(dPhi[n]));
+    }
+    if (this->scratchLevel != 1) return;
+    for (size_t i = 0; i + 1 < this->orbitals.size(); i++) {
+        for (size_t n = 0; n < this->orbitals[i].size(); n++) {
+            this->orbitals[i][n].release();
+            this->dOrbitals[i][n].release();
+        }
+    }
+}
+
 /** @brief Delete the matrices and vectors used to compute the next step.
  *
  * The accelerator is now ready to move to the next iteration.
@@ -141,8 +212,14 @@ void Accelerator::push_back(OrbitalVector &Phi, OrbitalVector &dPhi, ComplexMatr
         this->clear();
     }
 
-    this->orbitals.push_back(orbital::deep_copy(Phi));
-    this->dOrbitals.push_back(orbital::deep_copy(dPhi));
+    if (this->scratchLevel > 0) {
+        // Shallow copies, offloaded at the end of accelerate (the history keeps the files)
+        this->orbitals.push_back(Phi);
+        this->dOrbitals.push_back(dPhi);
+    } else {
+        this->orbitals.push_back(orbital::deep_copy(Phi));
+        this->dOrbitals.push_back(orbital::deep_copy(dPhi));
+    }
     if (F != nullptr) this->fock.push_back(*F);
     if (dF != nullptr) this->dFock.push_back(*dF);
 
@@ -167,12 +244,14 @@ bool Accelerator::verifyOverlap(OrbitalVector &Phi) {
             if (mrcpp::mpi::my_func(phi_i)) {
                 auto &last_i = this->orbitals[nHistory][i];
                 if (not mrcpp::mpi::my_func(last_i)) MSG_ABORT("MPI rank mismatch");
+                if (this->scratchLevel == 2) last_i.restore(); // released again below
                 auto sqNorm = phi_i.getSquareNorm();
                 auto overlap = mrcpp::dot(phi_i, last_i);
                 if (std::abs(overlap) < 0.5 * sqNorm) {
                     mrcpp::print::value(this->pl + 2, "Overlap not verified ", std::abs(overlap));
                     out(i) = 1;
                 }
+                if (this->scratchLevel == 2) last_i.release();
             }
         }
     }
@@ -204,6 +283,9 @@ void Accelerator::accelerate(double prec, OrbitalVector &Phi, OrbitalVector &dPh
     auto plevel = Printer::getPrintLevel(); // global print level
     mrcpp::print::header(this->pl + 2, "Iterative subspace accelerator");
 
+    // Scratch level 1: the whole history is in memory during accelerate
+    if (this->scratchLevel == 1) this->loadHistory();
+
     // Deep copy into history
     this->push_back(Phi, dPhi, F, dF);
 
@@ -215,6 +297,7 @@ void Accelerator::accelerate(double prec, OrbitalVector &Phi, OrbitalVector &dPh
         expandSolution(prec, Phi, dPhi, F, dF);
         clearLinearSystem();
     }
+    if (this->scratchLevel > 0) this->storeNewest();
     printSizeNodes();
     mrcpp::print::footer(this->pl + 2, t_tot, 2);
     if (plevel == 1) mrcpp::print::time(this->pl + 1, "Iterative subspace accelerator", t_tot);
