@@ -1,11 +1,7 @@
 #!/usr/bin/env python3
 
-# Reference JSONs (reference/h2o_l1.json, reference/h2o_l2.json) are the output of a run WITHOUT scratch: run both
-# inputs with kain_level = 0 (the energies must not depend on the level), e.g. from a scratch dir
-#   for l in l1 l2; do cp h2o_$l.inp /tmp/r/; (cd /tmp/r && sed -i 's/kain_level = [12]/kain_level = 0/' h2o_$l.inp \
-#     && <install>/bin/mrchem h2o_$l.inp && cp h2o_$l.json <test dir>/reference/); done
-# then check the numbers (E_tot of H2O PBE at world_prec 1e-3) before committing; also copy the .out files.
-# Register the test with add_subdirectory(h2o_scf_kain_scratch) in tests/CMakeLists.txt (done by the prototype branches).
+# The reference JSONs are runs of the same inputs with kain_level = 0 (scratch off): the results must not
+# depend on where the KAIN history is kept.
 
 import json
 import sys
@@ -43,12 +39,16 @@ for level in (1, 2):
     work = Path(options.work_dir)
     out = json.loads((work / f"{name}.json").read_text())["output"]
     sc = out["scratch"]
+    ref = json.loads((Path(__file__).resolve().parent / "reference" / f"{name}.json").read_text())["output"]
+    n_iter = len(out["scf_calculation"]["scf_solver"]["cycles"])
+    n_ref = len(ref["scf_calculation"]["scf_solver"]["cycles"])
     checks = {
         "kain_level == level": sc["kain_level"] == level,
-        "stores > 0": sc["stores"] > 0,
+        f"SCF iterations {n_iter} == {n_ref} (reference)": n_iter == n_ref,
+        "stores > 0 on every rank": sc["min_stores"] > 0,
         "loads > 0": sc["loads"] > 0,
         "live_files == 0": sc["live_files"] == 0,
-        # history of one accelerator: 2 functions (orbital and update) per orbital and KAIN step
+        # history of one accelerator: 2 functions (orbital and update) per orbital and KAIN step (1 rank)
         "max_live_files <= 2*kain*Norb": sc["max_live_files"] <= 2 * KAIN * NORB,
         "no mrcpp_* directory left in scratch/": not list((work / "scratch").glob("mrcpp_*")),
     }
@@ -59,4 +59,3 @@ for level in (1, 2):
         print(f"{name}: output.scratch = {sc}")
 
 sys.exit(1 if ierr else 0)
-# vim:syntax=sh:

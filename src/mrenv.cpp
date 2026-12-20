@@ -146,11 +146,11 @@ void mrenv::init_scratch(const json &json_scratch) {
     mrcpp::scratch::set_paths(path, local_path);
 }
 
-/** @brief Collect, print and reset the scratch I/O statistics of this run
+/** @brief Collect and print the scratch I/O statistics of this run
  *
  * @param[in] json_inp: program input, read for the scratch section
  * @returns JSON with the kain_level and the counters summed over the workers
- *          (max_live_files is the maximum over the workers)
+ *          (max_live_files is the maximum, min_stores the minimum over the workers)
  *
  * @details Calls mrcpp::scratch::finalize() after reading the counters, which removes the
  * scratch directory of this process. Nothing is printed if scratch was not used.
@@ -161,10 +161,12 @@ json mrenv::scratch_summary(const json &json_inp) {
     const auto &c = mrcpp::scratch::counters();
     long sum_l[5] = {c.stores, c.loads, c.bytesWritten, c.bytesRead, c.liveFiles};
     long max_l = c.maxLiveFiles;
+    long min_stores = c.stores;
     double io_time = c.ioTime;
 #ifdef MRCHEM_HAS_MPI
     MPI_Allreduce(MPI_IN_PLACE, sum_l, 5, MPI_LONG, MPI_SUM, mrcpp::mpi::comm_wrk);
     MPI_Allreduce(MPI_IN_PLACE, &max_l, 1, MPI_LONG, MPI_MAX, mrcpp::mpi::comm_wrk);
+    MPI_Allreduce(MPI_IN_PLACE, &min_stores, 1, MPI_LONG, MPI_MIN, mrcpp::mpi::comm_wrk);
     MPI_Allreduce(MPI_IN_PLACE, &io_time, 1, MPI_DOUBLE, MPI_SUM, mrcpp::mpi::comm_wrk);
 #endif
     mrcpp::scratch::finalize();
@@ -195,6 +197,7 @@ json mrenv::scratch_summary(const json &json_inp) {
 
     return {{"kain_level", kain_level},
             {"stores", sum_l[0]},
+            {"min_stores", min_stores},
             {"loads", sum_l[1]},
             {"bytes_written", sum_l[2]},
             {"bytes_read", sum_l[3]},
