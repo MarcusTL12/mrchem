@@ -62,16 +62,15 @@ void KAIN::setupLinearSystem() {
         auto &phi_m = this->orbitals[nHistory][n];
         auto &fPhi_m = this->dOrbitals[nHistory][n];
         if (mrcpp::mpi::my_func(phi_m)) {
-            std::vector<mrcpp::CompFunction<3>> phi, fPhi;
-            this->getHistory(n, phi, fPhi);
+            this->restoreHistory(n);
 
             for (size_t i = 0; i < nHistory; i++) {
-                auto &phi_i = phi[i];
+                auto &phi_i = this->orbitals[i][n];
                 auto dPhi_im = phi_m.paramCopy(true);
                 mrcpp::add(dPhi_im, 1.0, phi_i, -1.0, phi_m, -1.0);
 
                 for (size_t j = 0; j < nHistory; j++) {
-                    auto &fPhi_j = fPhi[j];
+                    auto &fPhi_j = this->dOrbitals[j][n];
                     auto dfPhi_jm = fPhi_m.paramCopy(true);
                     mrcpp::add(dfPhi_jm, 1.0, fPhi_j, -1.0, fPhi_m, -1.0);
 
@@ -81,7 +80,7 @@ void KAIN::setupLinearSystem() {
                 }
                 orbB(i) += mrcpp::dot(dPhi_im, fPhi_m);
             }
-            this->releaseHistory(n, phi, fPhi);
+            this->releaseHistory(n);
         }
         double alpha = (this->scaling.size() == nOrbitals) ? scaling[n] : 1.0;
         A_matrices.push_back(orbA * alpha);
@@ -140,8 +139,7 @@ void KAIN::expandSolution(double prec, OrbitalVector &Phi, OrbitalVector &dPhi, 
     for (int n = 0; n < nOrbitals; n++) {
         if (this->sepOrbitals) m = n;
         if (mrcpp::mpi::my_func(Phi[n])) {
-            std::vector<mrcpp::CompFunction<3>> phi, fPhi;
-            this->getHistory(n, phi, fPhi);
+            this->restoreHistory(n);
             std::vector<ComplexDouble> totCoefs;
             std::vector<mrcpp::CompFunction<3>> totOrbs;
 
@@ -158,11 +156,11 @@ void KAIN::expandSolution(double prec, OrbitalVector &Phi, OrbitalVector &dPhi, 
                 std::vector<mrcpp::CompFunction<3>> partOrbs;
 
                 partCoefs[0] = {1.0, 0.0};
-                auto &phi_j = phi[j];
+                auto &phi_j = this->orbitals[j][n];
                 partOrbs.push_back(phi_j);
 
                 partCoefs[1] = {1.0, 0.0};
-                auto &fPhi_j = fPhi[j];
+                auto &fPhi_j = this->dOrbitals[j][n];
                 partOrbs.push_back(fPhi_j);
 
                 partCoefs[2] = {-1.0, 0.0};
@@ -184,7 +182,7 @@ void KAIN::expandSolution(double prec, OrbitalVector &Phi, OrbitalVector &dPhi, 
 
             dPhi[n] = Phi[n].paramCopy(true);
             mrcpp::linear_combination(dPhi[n], coefsVec, totOrbs, prec);
-            this->releaseHistory(n, phi, fPhi);
+            this->releaseHistory(n);
         }
     }
 

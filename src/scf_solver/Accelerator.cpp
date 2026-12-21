@@ -63,40 +63,27 @@ void Accelerator::clear() {
     clearLinearSystem();
 }
 
-/** @brief Older history entries of orbital n (all but the newest), as shallow copies
+/** @brief Scratch level 2: restore the older history entries of orbital n in place
  *
- * @param n: orbital index
- * @param phi: orbitals (out)
- * @param fPhi: orbital updates (out)
- *
- * At scratch level 2 the entries are restored from the scratch files in place;
- * releaseHistory drops them again.
+ * All entries but the newest are read back from the scratch files; releaseHistory drops them again.
+ * No-op at other scratch levels.
  *
  * MPI: call only for orbitals this rank owns (no communication).
  */
-void Accelerator::getHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi) {
+void Accelerator::restoreHistory(int n) {
+    if (this->scratchLevel != 2) return;
     int nHistory = this->orbitals.size() - 1;
-    phi.clear();
-    fPhi.clear();
     for (int i = 0; i < nHistory; i++) {
-        if (this->scratchLevel == 2) {
-            this->orbitals[i][n].restore();
-            this->dOrbitals[i][n].restore();
-        }
-        phi.push_back(this->orbitals[i][n]);
-        fPhi.push_back(this->dOrbitals[i][n]);
+        this->orbitals[i][n].restore();
+        this->dOrbitals[i][n].restore();
     }
 }
 
-/** @brief Scratch level 2: drop the entries restored by getHistory
- *
- * The copies are cleared first, since release deletes the trees they point to.
+/** @brief Scratch level 2: drop the entries restored by restoreHistory (the files are kept)
  *
  * MPI: call only for orbitals this rank owns (no communication).
  */
-void Accelerator::releaseHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi) {
-    phi.clear();
-    fPhi.clear();
+void Accelerator::releaseHistory(int n) {
     if (this->scratchLevel != 2) return;
     int nHistory = this->orbitals.size() - 1;
     for (int i = 0; i < nHistory; i++) {
@@ -136,7 +123,7 @@ void Accelerator::storeNewest() {
         dPhi[n] = Orbital(mrcpp::offload(dPhi[n]));
     }
     if (this->scratchLevel != 1) return;
-    for (size_t i = 0; i + 1 < this->orbitals.size(); i++) {
+    for (size_t i = 0; i < this->orbitals.size(); i++) { // no-op for the newest entry (offloaded)
         for (size_t n = 0; n < this->orbitals[i].size(); n++) {
             this->orbitals[i][n].release();
             this->dOrbitals[i][n].release();
@@ -199,8 +186,10 @@ void Accelerator::rotate(const ComplexMatrix &U, bool all) {
  * @param dF: Next Fock matrix update
  *
  * The new orbitals are deep copied from the input sets and into the
- * accelerator history. The input sets are left unchanged. If F and
- * dF are given as input, the matrices are included in the subspace.
+ * accelerator history (at scratch levels > 0 the history gets shallow
+ * copies, offloaded at the end of accelerate). The input sets are left
+ * unchanged. If F and dF are given as input, the matrices are included
+ * in the subspace.
  * If the length of the history exceed maxHistory the oldest orbitals
  * are discarded.
  */
@@ -223,7 +212,9 @@ void Accelerator::push_back(OrbitalVector &Phi, OrbitalVector &dPhi, ComplexMatr
     }
 
     if (this->scratchLevel > 0) {
-        // Shallow copies, offloaded at the end of accelerate (the history keeps the files)
+        // Shallow copies: the newest entry shares its trees with the caller's Phi/dPhi until storeNewest, so an
+        // in-place change (e.g. linear_combination converting its inputs from real to complex) would reach the
+        // caller's orbitals. Not reachable with real orbitals.
         this->orbitals.push_back(Phi);
         this->dOrbitals.push_back(dPhi);
     } else {
@@ -296,7 +287,7 @@ void Accelerator::accelerate(double prec, OrbitalVector &Phi, OrbitalVector &dPh
     // Scratch level 1: the whole history is in memory during accelerate
     if (this->scratchLevel == 1) this->loadHistory();
 
-    // Deep copy into history
+    // Add to history (deep copy at scratch level 0)
     this->push_back(Phi, dPhi, F, dF);
 
     int nHistory = this->orbitals.size() - 1;

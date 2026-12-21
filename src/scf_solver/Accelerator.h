@@ -91,15 +91,15 @@ protected:
     std::vector<ComplexVector> b; ///< Vector of b vectors
     std::vector<ComplexVector> c; ///< Vector of c vectors
 
-    // Scratch levels > 0: all entries but the newest are offloaded (mrcpp::offload) on the owning rank, and
-    // must be restored (getHistory/loadHistory) before use and released afterwards (releaseHistory).
-    std::deque<OrbitalVector> orbitals;  ///< Orbital history (scratch levels > 0: older entries are offloaded to scratch files)
-    std::deque<OrbitalVector> dOrbitals; ///< Orbital update history (as orbitals)
+    // Scratch levels > 0: the entries are offloaded (mrcpp::offload) on the owning rank, and must be restored
+    // (loadHistory at level 1, restoreHistory at level 2) before use and released afterwards.
+    std::deque<OrbitalVector> orbitals;  ///< Orbital history
+    std::deque<OrbitalVector> dOrbitals; ///< Orbital update history
     std::deque<ComplexMatrix> fock;      ///< Fock history
     std::deque<ComplexMatrix> dFock;     ///< Fock update history
 
-    void getHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi);
-    void releaseHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi);
+    void restoreHistory(int n);
+    void releaseHistory(int n);
     void loadHistory();
     void storeNewest();
 

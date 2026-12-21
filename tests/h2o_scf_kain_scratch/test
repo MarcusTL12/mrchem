@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 
 # The reference JSONs are runs of the same inputs with kain_level = 0 (scratch off): the results must not
-# depend on where the KAIN history is kept.
+# depend on where the KAIN history is kept. h2o_l1 and h2o_l2 are ground states with the history on disk at level
+# 1 and 2; h2o_pol_l2 adds a static polarizability (z) at level 2, which covers the KAIN of the linear response.
 
 import json
 import sys
@@ -14,26 +15,28 @@ from tester import *  # isort:skip
 options = script_cli()
 
 filters = {
-    SUM_OCCUPIED: rel_tolerance(1.0e-8),
-    E_KIN:        rel_tolerance(1.0e-8),
-    E_EN:         rel_tolerance(1.0e-8),
-    E_EE:         rel_tolerance(1.0e-8),
-    E_XC:         rel_tolerance(1.0e-8),
+    SUM_OCCUPIED: rel_tolerance(1.0e-9),
+    E_KIN:        rel_tolerance(1.0e-9),
+    E_EN:         rel_tolerance(1.0e-9),
+    E_EE:         rel_tolerance(1.0e-9),
+    E_XC:         rel_tolerance(1.0e-9),
     E_EEXT:       rel_tolerance(1.0e-10),
     E_NEXT:       rel_tolerance(1.0e-10),
-    E_EL:         rel_tolerance(1.0e-8),
-    DIPOLE_MOMENT(1):     abs_tolerance(1.0e-7),
-    DIPOLE_MOMENT_EL(1):  abs_tolerance(1.0e-7),
+    E_EL:         rel_tolerance(1.0e-9),
+    DIPOLE_MOMENT(1):     abs_tolerance(1.0e-9),
+    DIPOLE_MOMENT_EL(1):  abs_tolerance(1.0e-9),
     DIPOLE_MOMENT_NUC(1): abs_tolerance(1.0e-10),
 }
+
+filters_pol = {**filters, POLARIZABILITY(0.0): rel_tolerance(1.0e-8)}
 
 KAIN = 5     # kain in the inputs
 NORB = 5     # occupied orbitals of H2O
 
 ierr = 0
-for level in (1, 2):
-    name = f"h2o_l{level}"
-    ierr |= run(options, input_file=name, filters=filters)
+loads_l1 = None
+for name, level, flt in (("h2o_l1", 1, filters), ("h2o_l2", 2, filters), ("h2o_pol_l2", 2, filters_pol)):
+    ierr |= run(options, input_file=name, filters=flt)
     if options.skip_run:
         continue
     work = Path(options.work_dir)
@@ -48,10 +51,15 @@ for level in (1, 2):
         "stores > 0 on every rank": sc["min_stores"] > 0,
         "loads > 0": sc["loads"] > 0,
         "live_files == 0": sc["live_files"] == 0,
-        # history of one accelerator: 2 functions (orbital and update) per orbital and KAIN step (1 rank)
+        # history of one accelerator: 2 functions (orbital and update) per orbital and KAIN step (1 rank);
+        # the response accelerator lives after the SCF one, not beside it
         "max_live_files <= 2*kain*Norb": sc["max_live_files"] <= 2 * KAIN * NORB,
         "no mrcpp_* directory left in scratch/": not list((work / "scratch").glob("mrcpp_*")),
     }
+    if name == "h2o_l1":
+        loads_l1 = sc["loads"]
+    if name == "h2o_l2":
+        checks[f"loads at level 2 ({sc['loads']}) > level 1 ({loads_l1})"] = sc["loads"] > loads_l1
     for what, ok in checks.items():
         print(f"{name}: {'ok  ' if ok else 'FAIL'} {what}")
         ierr |= not ok
