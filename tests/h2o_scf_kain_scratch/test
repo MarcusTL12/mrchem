@@ -57,7 +57,7 @@ for name, level, flt in (("h2o_l1", 1, filters), ("h2o_l2", 2, filters), ("h2o_p
         "no mrcpp_* directory left in scratch/": not list((work / "scratch").glob("mrcpp_*")),
     }
     # response: every direction that ran must have converged in as many iterations as in the reference
-    for key, rsp in out.get("rsp_calculations", {}).items():
+    for key, rsp in (out.get("rsp_calculations") or {}).items():
         for d, (c, c_ref) in enumerate(zip(rsp["components"], ref["rsp_calculations"][key]["components"])):
             if c_ref is None:
                 continue
