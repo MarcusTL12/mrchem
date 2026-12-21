@@ -34,10 +34,11 @@ Properties {
 
 SCF {
   run = true
-  kain = 5
+  kain = 3
   max_iter = 15
   orbital_thrs = 5.0e-3
-  guess_type = SAD_DZ
+  guess_type = gto
+  guess_prec = 1.0e-3
 }
 
 Scratch {

@@ -3,6 +3,8 @@
 # The reference JSONs are runs of the same inputs with kain_level = 0 (scratch off): the results must not
 # depend on where the KAIN history is kept. h2o_l1 and h2o_l2 are ground states with the history on disk at level
 # 1 and 2; h2o_pol_l2 adds a static polarizability (z) at level 2, which covers the KAIN of the linear response.
+# Cheap on purpose: ORCA PBE/def2-SVP guess (initial_guess/, orca_h2o.inp), kain = 3 so the history wraps around
+# within the few iterations.
 
 import json
 import sys
@@ -30,7 +32,7 @@ filters = {
 
 filters_pol = {**filters, POLARIZABILITY(0.0): rel_tolerance(1.0e-8)}
 
-KAIN = 5     # kain in the inputs
+KAIN = 3     # kain in the inputs
 NORB = 5     # occupied orbitals of H2O
 
 ierr = 0

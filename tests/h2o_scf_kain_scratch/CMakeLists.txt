@@ -7,4 +7,5 @@ add_integration_test(
   LABELS "mrchem;H2O;scf;scratch;medium"
   COST 200
   LAUNCH_AGENT ${_h2o_scf_kain_scratch_launcher}
+  INITIAL_GUESS ${CMAKE_CURRENT_LIST_DIR}/initial_guess
   )
