@@ -5,6 +5,6 @@ endif()
 add_integration_test(
   NAME "H2O_SCF_KAIN_scratch"
   LABELS "mrchem;H2O;scf;scratch;short"
-  COST 100
+  COST 200
   LAUNCH_AGENT ${_h2o_scf_kain_scratch_launcher}
   )
