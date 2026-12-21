@@ -23,7 +23,8 @@ WaveFunction {
 
 DFT {
 $functionals
-PBE
+SLATERX
+VWN5C
 $end
 xc_library = xcfun
 }
@@ -47,9 +48,9 @@ SCF {
 }
 
 Response {
-  kain = 3
+  kain = 2
   max_iter = 20
-  orbital_thrs = 1.0e-2
+  orbital_thrs = 5.0e-2
   run = [false, false, true]
 }
 

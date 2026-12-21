@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 
 # The reference JSONs are runs of the same inputs with kain_level = 0 (scratch off): the results must not
-# depend on where the KAIN history is kept. h2o_l1 and h2o_l2 are ground states with the history on disk at level
-# 1 and 2; h2o_pol_l2 adds a static polarizability (z) at level 2, which covers the KAIN of the linear response.
-# Cheap on purpose: ORCA PBE/def2-SVP guess (initial_guess/, orca_h2o.inp), kain = 3 so the history wraps around
-# within the few iterations.
+# depend on where the KAIN history is kept. h2o_l1 is a ground state with the history on disk at level 1;
+# h2o_pol_l2 is a ground state plus a static polarizability (z) at level 2, which covers the KAIN of the linear
+# response. Cheap on purpose (about 2 min at 2 threads): LDA, an ORCA PBE/def2-SVP guess (initial_guess/,
+# orca_h2o.inp), loose thresholds and a small kain, so that the history still wraps around within the few iterations.
 
 import json
 import sys
@@ -32,12 +32,11 @@ filters = {
 
 filters_pol = {**filters, POLARIZABILITY(0.0): rel_tolerance(1.0e-8)}
 
-KAIN = 3     # kain in the inputs
 NORB = 5     # occupied orbitals of H2O
 
 ierr = 0
-loads_l1 = None
-for name, level, flt in (("h2o_l1", 1, filters), ("h2o_l2", 2, filters), ("h2o_pol_l2", 2, filters_pol)):
+# input, scratch level, filters, largest kain in the input (SCF or response)
+for name, level, flt, kain in (("h2o_l1", 1, filters, 2), ("h2o_pol_l2", 2, filters_pol, 3)):
     ierr |= run(options, input_file=name, filters=flt)
     if options.skip_run:
         continue
@@ -55,7 +54,9 @@ for name, level, flt in (("h2o_l1", 1, filters), ("h2o_l2", 2, filters), ("h2o_p
         "live_files == 0": sc["live_files"] == 0,
         # history of one accelerator: 2 functions (orbital and update) per orbital and KAIN step (1 rank);
         # the response accelerator lives after the SCF one, not beside it
-        "max_live_files <= 2*kain*Norb": sc["max_live_files"] <= 2 * KAIN * NORB,
+        "max_live_files <= 2*kain*Norb": sc["max_live_files"] <= 2 * kain * NORB,
+        # the history wrapped around: more entries were stored than were ever alive at once
+        "stores > max_live_files": sc["stores"] > sc["max_live_files"],
         "no mrcpp_* directory left in scratch/": not list((work / "scratch").glob("mrcpp_*")),
     }
     # response: every direction that ran must have converged in as many iterations as in the reference
@@ -66,10 +67,9 @@ for name, level, flt in (("h2o_l1", 1, filters), ("h2o_l2", 2, filters), ("h2o_p
             n_rsp, n_rsp_ref = len(c["rsp_solver"]["cycles"]), len(c_ref["rsp_solver"]["cycles"])
             checks[f"response {d} converged in {n_rsp} == {n_rsp_ref} iterations"] = (
                 c["rsp_solver"]["converged"] and n_rsp == n_rsp_ref)
-    if name == "h2o_l1":
-        loads_l1 = sc["loads"]
-    if name == "h2o_l2":
-        checks[f"loads at level 2 ({sc['loads']}) > level 1 ({loads_l1})"] = sc["loads"] > loads_l1
+    if level == 2:
+        # level 2 reads every stored entry at least twice per iteration (setup and expansion)
+        checks[f"level 2: loads ({sc['loads']}) > stores ({sc['stores']})"] = sc["loads"] > sc["stores"]
     for what, ok in checks.items():
         print(f"{name}: {'ok  ' if ok else 'FAIL'} {what}")
         ierr |= not ok

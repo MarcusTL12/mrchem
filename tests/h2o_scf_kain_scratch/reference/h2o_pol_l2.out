@@ -12,9 +12,9 @@
 ***         VERSION            1.2.0-alpha                              ***
 ***                                                                     ***
 ***         Git branch         scratchfiles-S6                          ***
-***         Git commit hash    c65f239f7e76e35ca124                     ***
+***         Git commit hash    9af96b016355dfed7486                     ***
 ***         Git commit author  MarcusTL12                               ***
-***         Git commit date    Mon Dec 21 12:19:02 2026 +0100           ***
+***         Git commit date    Mon Dec 21 13:01:54 2026 +0100           ***
 ***                                                                     ***
 ***         Contact: luca.frediani@uit.no                               ***
 ***                                                                     ***
@@ -109,7 +109,20 @@ U. Ekstrom, L. Visscher, R. Bast, A. J. Thorvaldsen and K. Ruud;
 J.Chem.Theor.Comp. 2010, DOI: 10.1021/ct100117s
 
 XCFun functionals used in this calculation:
-  - PBE exchange and correlation                                                                           
+  - LDA Exchange functional
+    P.A.M. Dirac, Proceedings of the Cambridge Philosophical Society, 26 (1930)
+    376.
+    F. Bloch, Zeitschrift fuer Physik, 57 (1929) 545.
+    
+    Implemented by Ulf Ekstrom
+    Test case from http://www.cse.scitech.ac.uk/ccg/dft/data_pt_x_lda.html
+  - VWN5 LDA Correlation functional
+    S.H. Vosko, L. Wilk, and M. Nusair: Accurate spin-dependent
+    electron liquid correlation energies for local spin density
+    calculations: a critical analysis, Can. J. Phys. 58 (1980) 1200-1211.
+    Originally from Dalton, polished and converted by Ulf Ekstrom.
+    Test case from http://www.cse.scitech.ac.uk/ccg/dft/data_pt_c_vwn5.html
+                                                                           
 ***************************************************************************
 ***                                                                     ***
 ***                Computing Initial Guess Wavefunction                 ***
@@ -164,17 +177,17 @@ XCFun functionals used in this calculation:
  E-N energy              :            (au)               -198.565710104611
  Coulomb energy          :            (au)                 46.736845626686
  Exchange energy         :            (au)                  0.000000000000
- X-C energy              :            (au)                 -9.253178963032
+ X-C energy              :            (au)                 -8.775370928482
  N-N energy              :            (au)                  9.037768549200
  Non-local pp energy     :            (au)                  0.000000000000
 ---------------------------------------------------------------------------
- Electronic energy       :            (au)                -85.310084863446
+ Electronic energy       :            (au)                -84.832276828896
  Nuclear energy          :            (au)                  9.037768549200
 ---------------------------------------------------------------------------
- Total energy            :            (au)             -7.627231631425e+01
-                         :      (kcal/mol)             -4.786160109592e+04
-                         :        (kJ/mol)             -2.002529389853e+05
-                         :            (eV)             -2.075475459103e+03
+ Total energy            :            (au)             -7.579450827970e+01
+                         :      (kcal/mol)             -4.756177202746e+04
+                         :        (kJ/mol)             -1.989984541629e+05
+                         :            (eV)             -2.062473640124e+03
 ===========================================================================
 
 
@@ -183,13 +196,13 @@ XCFun functionals used in this calculation:
 ---------------------------------------------------------------------------
     n     Occ Spin       :                                         Epsilon
 ---------------------------------------------------------------------------
-    0    2.00    p       :            (au)                -18.738385928596
-    1    2.00    p       :            (au)                 -0.886304797083
-    2    2.00    p       :            (au)                 -0.452295832735
-    3    2.00    p       :            (au)                 -0.307843422095
-    4    2.00    p       :            (au)                 -0.227845525251
+    0    2.00    p       :            (au)                -18.575375133221
+    1    2.00    p       :            (au)                 -0.876267520757
+    2    2.00    p       :            (au)                 -0.450821269025
+    3    2.00    p       :            (au)                 -0.306822014813
+    4    2.00    p       :            (au)                 -0.229895111930
 ---------------------------------------------------------------------------
- Sum occupied            :            (au)                -41.225351011520
+ Sum occupied            :            (au)                -40.878362099492
 ===========================================================================
 
 
@@ -224,12 +237,12 @@ XCFun functionals used in this calculation:
 ===========================================================================
  Iter           MO residual             Total energy                Update
 ---------------------------------------------------------------------------
-    0          2.236068e+00         -76.272316314246         -7.627232e+01
-    1          1.400354e-01         -76.377828443489         -1.055121e-01
-    2          3.388187e-02         -76.385802410105         -7.973967e-03
-    3          2.508947e-02         -76.387034497164         -1.232087e-03
-    4          9.289734e-03         -76.387368294001         -3.337968e-04
-    5          2.952071e-03         -76.387416529377         -4.823538e-05
+    0          2.236068e+00         -75.794508279696         -7.579451e+01
+    1          1.433793e-01         -75.901848491266         -1.073402e-01
+    2          3.816754e-02         -75.910309904160         -8.461413e-03
+    3          2.798281e-02         -75.911738818784         -1.428915e-03
+    4          1.028043e-02         -75.912179104312         -4.402855e-04
+    5          4.954831e-03         -75.912259604296         -8.049998e-05
 ---------------------------------------------------------------------------
                       SCF converged in 5 iterations!
 ===========================================================================
@@ -262,7 +275,20 @@ U. Ekstrom, L. Visscher, R. Bast, A. J. Thorvaldsen and K. Ruud;
 J.Chem.Theor.Comp. 2010, DOI: 10.1021/ct100117s
 
 XCFun functionals used in this calculation:
-  - PBE exchange and correlation                                                                           
+  - LDA Exchange functional
+    P.A.M. Dirac, Proceedings of the Cambridge Philosophical Society, 26 (1930)
+    376.
+    F. Bloch, Zeitschrift fuer Physik, 57 (1929) 545.
+    
+    Implemented by Ulf Ekstrom
+    Test case from http://www.cse.scitech.ac.uk/ccg/dft/data_pt_x_lda.html
+  - VWN5 LDA Correlation functional
+    S.H. Vosko, L. Wilk, and M. Nusair: Accurate spin-dependent
+    electron liquid correlation energies for local spin density
+    calculations: a critical analysis, Can. J. Phys. 58 (1980) 1200-1211.
+    Originally from Dalton, polished and converted by Ulf Ekstrom.
+    Test case from http://www.cse.scitech.ac.uk/ccg/dft/data_pt_c_vwn5.html
+                                                                           
                                                                            
 ***************************************************************************
 ***                                                                     ***
@@ -281,7 +307,20 @@ U. Ekstrom, L. Visscher, R. Bast, A. J. Thorvaldsen and K. Ruud;
 J.Chem.Theor.Comp. 2010, DOI: 10.1021/ct100117s
 
 XCFun functionals used in this calculation:
-  - PBE exchange and correlation~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  - LDA Exchange functional
+    P.A.M. Dirac, Proceedings of the Cambridge Philosophical Society, 26 (1930)
+    376.
+    F. Bloch, Zeitschrift fuer Physik, 57 (1929) 545.
+    
+    Implemented by Ulf Ekstrom
+    Test case from http://www.cse.scitech.ac.uk/ccg/dft/data_pt_x_lda.html
+  - VWN5 LDA Correlation functional
+    S.H. Vosko, L. Wilk, and M. Nusair: Accurate spin-dependent
+    electron liquid correlation energies for local spin density
+    calculations: a critical analysis, Can. J. Phys. 58 (1980) 1200-1211.
+    Originally from Dalton, polished and converted by Ulf Ekstrom.
+    Test case from http://www.cse.scitech.ac.uk/ccg/dft/data_pt_c_vwn5.html
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
  Calculation             : Compute initial orbitals
  Method                  : Zero guess
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -358,12 +397,12 @@ XCFun functionals used in this calculation:
  Relativity              : None
  Checkpointing           : Off
  Max iterations          : 20
- KAIN solver             : 3
+ KAIN solver             : 2
  Start precision         : 1.00000e-03
  Final precision         : 1.00000e-03
  Helmholtz precision     : Dynamic
  Property threshold      : Off
- Orbital threshold       : 1.00000e-02
+ Orbital threshold       : 5.00000e-02
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 
@@ -371,14 +410,13 @@ XCFun functionals used in this calculation:
  Iter           MO residual       Symmetric property                Update
 ---------------------------------------------------------------------------
     0          1.000000e+00           0.000000000000          0.000000e+00
-    1          1.793686e+00          -9.148866191103         -9.148866e+00
-    2          3.221863e-01         -10.419279600989         -1.270413e+00
-    3          1.211579e-01         -10.612150744201         -1.928711e-01
-    4          6.144449e-02         -10.679141831968         -6.699109e-02
-    5          2.205063e-02         -10.740936111175         -6.179428e-02
-    6          6.036188e-03         -10.747475956208         -6.539845e-03
+    1          1.777977e+00          -9.103911558370         -9.103912e+00
+    2          3.365423e-01         -10.481984342527         -1.378073e+00
+    3          1.211634e-01         -10.684149244435         -2.021649e-01
+    4          8.222819e-02         -10.694830701759         -1.068146e-02
+    5          2.877029e-02         -10.746498914100         -5.166821e-02
 ---------------------------------------------------------------------------
-                      SCF converged in 6 iterations!
+                      SCF converged in 5 iterations!
 ===========================================================================
 
 
@@ -409,21 +447,21 @@ XCFun functionals used in this calculation:
 ===========================================================================
                          Molecular Energy (final)
 ---------------------------------------------------------------------------
- Kinetic energy          :            (au)                 76.073015400040
- E-N energy              :            (au)               -198.789232891867
- Coulomb energy          :            (au)                 46.516774868116
+ Kinetic energy          :            (au)                 75.449559565020
+ E-N energy              :            (au)               -198.125965583597
+ Coulomb energy          :            (au)                 46.447918252585
  Exchange energy         :            (au)                  0.000000000000
- X-C energy              :            (au)                 -9.225742454866
+ X-C energy              :            (au)                 -8.721540387505
  N-N energy              :            (au)                  9.037768549200
  Non-local pp energy     :            (au)                  0.000000000000
 ---------------------------------------------------------------------------
- Electronic energy       :            (au)                -85.425185078577
+ Electronic energy       :            (au)                -84.950028153497
  Nuclear energy          :            (au)                  9.037768549200
 ---------------------------------------------------------------------------
- Total energy            :            (au)             -7.638741652938e+01
-                         :      (kcal/mol)             -4.793382757138e+04
-                         :        (kJ/mol)             -2.005551345587e+05
-                         :            (eV)             -2.078607495514e+03
+ Total energy            :            (au)             -7.591225960430e+01
+                         :      (kcal/mol)             -4.763566209923e+04
+                         :        (kJ/mol)             -1.993076102232e+05
+                         :            (eV)             -2.065677816898e+03
 ===========================================================================
 
 
@@ -432,13 +470,13 @@ XCFun functionals used in this calculation:
 ---------------------------------------------------------------------------
     n     Occ Spin       :                                         Epsilon
 ---------------------------------------------------------------------------
-    0    2.00    p       :            (au)                -18.761002962616
-    1    2.00    p       :            (au)                 -0.926388943376
-    2    2.00    p       :            (au)                 -0.476430092133
-    3    2.00    p       :            (au)                 -0.345834475551
-    4    2.00    p       :            (au)                 -0.265704495734
+    0    2.00    p       :            (au)                -18.615018866730
+    1    2.00    p       :            (au)                 -0.920699874739
+    2    2.00    p       :            (au)                 -0.478899505513
+    3    2.00    p       :            (au)                 -0.348330525222
+    4    2.00    p       :            (au)                 -0.271078076105
 ---------------------------------------------------------------------------
- Sum occupied            :            (au)                -41.550721938819
+ Sum occupied            :            (au)                -41.268053696616
 ===========================================================================
 
 
@@ -447,11 +485,11 @@ XCFun functionals used in this calculation:
 ---------------------------------------------------------------------------
   Index       Occ        :               x               y               z
 ---------------------------------------------------------------------------
-      0      2.00        :        0.012303       -0.021695       -0.124678
-      1      2.00        :        0.021131       -0.015364        0.266845
-      2      2.00        :        0.002235       -0.014841        0.290507
-      3      2.00        :        0.009235       -0.023419       -0.230494
-      4      2.00        :        0.013083       -0.020286       -0.034545
+      0      2.00        :        0.012303       -0.021695       -0.124688
+      1      2.00        :        0.021122       -0.015193        0.275331
+      2      2.00        :        0.002274       -0.015009        0.280539
+      3      2.00        :        0.009523       -0.023659       -0.244208
+      4      2.00        :        0.013072       -0.020259       -0.031339
 ===========================================================================
 
 
@@ -460,17 +498,17 @@ XCFun functionals used in this calculation:
 ---------------------------------------------------------------------------
  r_O                     :        0.000000        0.000000        0.000000
 ---------------------------------------------------------------------------
- Electronic vector       :       -0.115975        0.191210       -0.335268
- Magnitude               :            (au)                        0.403009
-                         :         (Debye)                        1.024346
+ Electronic vector       :       -0.116586        0.191630       -0.311269
+ Magnitude               :            (au)                        0.383670
+                         :         (Debye)                        0.975192
 ---------------------------------------------------------------------------
  Nuclear vector          :        0.116000       -0.179500        1.050900
  Magnitude               :            (au)                        1.072412
                          :         (Debye)                        2.725799
 ---------------------------------------------------------------------------
- Total vector            :        0.000025        0.011710        0.715632
- Magnitude               :            (au)                        0.715728
-                         :         (Debye)                        1.819198
+ Total vector            :       -0.000586        0.012130        0.739631
+ Magnitude               :            (au)                        0.739730
+                         :         (Debye)                        1.880207
 ===========================================================================
 
 
@@ -483,7 +521,7 @@ XCFun functionals used in this calculation:
 ---------------------------------------------------------------------------
  Total tensor            :             N/A             N/A             N/A
                          :             N/A             N/A             N/A
-                         :       -0.056286        0.001794       10.747476
+                         :       -0.052190        0.001519       10.746499
  Isotropic average       :            (au)                             N/A
 ===========================================================================
 
@@ -494,7 +532,7 @@ XCFun functionals used in this calculation:
 ***                                                                     ***
 ***                            Exiting MRChem                           ***
 ***                                                                     ***
-***                       Wall time :  0h  1m 52s                       ***
+***                       Wall time :  0h  0m 42s                       ***
 ***                                                                     ***
 ***************************************************************************
                                                                            
