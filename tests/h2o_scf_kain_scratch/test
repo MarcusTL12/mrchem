@@ -56,6 +56,14 @@ for name, level, flt in (("h2o_l1", 1, filters), ("h2o_l2", 2, filters), ("h2o_p
         "max_live_files <= 2*kain*Norb": sc["max_live_files"] <= 2 * KAIN * NORB,
         "no mrcpp_* directory left in scratch/": not list((work / "scratch").glob("mrcpp_*")),
     }
+    # response: every direction that ran must have converged in as many iterations as in the reference
+    for key, rsp in out.get("rsp_calculations", {}).items():
+        for d, (c, c_ref) in enumerate(zip(rsp["components"], ref["rsp_calculations"][key]["components"])):
+            if c_ref is None:
+                continue
+            n_rsp, n_rsp_ref = len(c["rsp_solver"]["cycles"]), len(c_ref["rsp_solver"]["cycles"])
+            checks[f"response {d} converged in {n_rsp} == {n_rsp_ref} iterations"] = (
+                c["rsp_solver"]["converged"] and n_rsp == n_rsp_ref)
     if name == "h2o_l1":
         loads_l1 = sc["loads"]
     if name == "h2o_l2":
