@@ -71,6 +71,8 @@ void Accelerator::clear() {
  *
  * At scratch level 2 the entries are restored from the scratch files in place;
  * releaseHistory drops them again.
+ *
+ * MPI: call only for orbitals this rank owns (no communication).
  */
 void Accelerator::getHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi) {
     int nHistory = this->orbitals.size() - 1;
@@ -89,6 +91,8 @@ void Accelerator::getHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, st
 /** @brief Scratch level 2: drop the entries restored by getHistory
  *
  * The copies are cleared first, since release deletes the trees they point to.
+ *
+ * MPI: call only for orbitals this rank owns (no communication).
  */
 void Accelerator::releaseHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi, std::vector<mrcpp::CompFunction<3>> &fPhi) {
     phi.clear();
@@ -101,7 +105,10 @@ void Accelerator::releaseHistory(int n, std::vector<mrcpp::CompFunction<3>> &phi
     }
 }
 
-/** @brief Scratch level 1: restore the whole history of this rank in place */
+/** @brief Scratch level 1: restore the whole history of this rank in place
+ *
+ * MPI: local; only the orbitals this rank owns are offloaded and restored.
+ */
 void Accelerator::loadHistory() {
     for (size_t i = 0; i < this->orbitals.size(); i++) {
         for (size_t n = 0; n < this->orbitals[i].size(); n++) {
@@ -116,6 +123,9 @@ void Accelerator::loadHistory() {
  *
  * The orbitals of the caller are not touched: the history gets new functions that own the files.
  * At level 1 the older entries (loaded at the start of accelerate) are released.
+ *
+ * MPI: local; orbitals of other ranks are skipped and stay shallow copies of the caller's
+ * (empty) placeholders.
  */
 void Accelerator::storeNewest() {
     auto &phi = this->orbitals.back();
